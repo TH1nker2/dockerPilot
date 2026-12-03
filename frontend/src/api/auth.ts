@@ -11,3 +11,7 @@ export function logout() {
 export function me() {
   return request.get('/auth/me')
 }
+
+export function changePassword(oldPassword: string, newPassword: string) {
+  return request.post('/auth/password', { oldPassword, newPassword })
+}

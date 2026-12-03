@@ -150,6 +150,6 @@ onBeforeUnmount(stopTimer)
   justify-content: flex-end;
 }
 .muted {
-  color: #909399;
+  color: var(--dp-text-muted);
 }
 </style>

@@ -394,7 +394,7 @@ onBeforeUnmount(clearTaskTimer)
   margin-top: 8px;
   display: flex;
   gap: 18px;
-  color: #606266;
+  color: var(--dp-text-secondary);
   font-size: 13px;
   flex-wrap: wrap;
 }
@@ -424,11 +424,11 @@ onBeforeUnmount(clearTaskTimer)
   font-weight: 600;
 }
 .version-note {
-  color: #606266;
+  color: var(--dp-text-secondary);
   font-size: 13px;
 }
 .version-time {
-  color: #909399;
+  color: var(--dp-text-muted);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -436,7 +436,7 @@ onBeforeUnmount(clearTaskTimer)
   margin-top: 4px;
 }
 .muted {
-  color: #909399;
+  color: var(--dp-text-muted);
 }
 .output-box {
   margin-top: 14px;

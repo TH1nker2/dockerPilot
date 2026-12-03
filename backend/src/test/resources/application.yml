@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:sqlite:./target/test-data/docker-pilot-test.db
+    driver-class-name: org.sqlite.JDBC
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  servlet:
+    multipart:
+      max-file-size: 2GB
+      max-request-size: 2GB
+
+dockerpilot:
+  data-dir: ./target/test-data
+  self:
+    container-id: ""
+    container-name: ""
+    compose-project: ""
+  docker:
+    host: unix:///var/run/docker.sock
+  jwt:
+    secret: dockerpilot-test-secret-0123456789abcdef0123456789abcdef
+    expiration-minutes: 60
+  security:
+    admin-username: admin
+    admin-password: admin123
+    login-max-fail: 5
+    lock-minutes: 10
+
+logging:
+  file:
+    name: ./target/test-data/test.log

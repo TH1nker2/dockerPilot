@@ -37,6 +37,19 @@ dockerpilot:
     expiration-minutes: 120
   security:
     admin-username: ${ADMIN_USERNAME:admin}
-    admin-password: ${ADMIN_PASSWORD:admin123}
+    admin-password: ${ADMIN_PASSWORD:}
     login-max-fail: 5
     lock-minutes: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  file:
+    name: ${DOCKERPILOT_LOG_DIR:./logs}/docker-pilot.log

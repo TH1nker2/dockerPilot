@@ -395,7 +395,7 @@ onBeforeUnmount(clearTaskTimer)
   justify-content: flex-end;
 }
 .muted {
-  color: #909399;
+  color: var(--dp-text-muted);
 }
 .upload-progress {
   display: flex;
@@ -415,11 +415,11 @@ onBeforeUnmount(clearTaskTimer)
   margin-bottom: 14px;
 }
 .task-name {
-  color: #606266;
+  color: var(--dp-text-secondary);
 }
 .task-output {
   margin-top: 14px;
-  color: #606266;
+  color: var(--dp-text-secondary);
   font-size: 13px;
   white-space: pre-wrap;
 }

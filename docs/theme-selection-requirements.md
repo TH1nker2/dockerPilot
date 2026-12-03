@@ -1,7 +1,7 @@
 # DockerPilot 页面主题（Light / Dark）需求文档
 
 **文档版本：** V1.0
-**状态：** 待确认
+**状态：** 已确认（2026-12-04）
 **目标版本：** v0.1.0
 **关联文档：** `DockerPilot 产品需求文档（PRD）V1.0`、`architecture-design.md`
 
@@ -123,8 +123,8 @@ DockerPilot 是面向内网服务器管理员的常驻管理平台，用户可�
    - 监听主题变化并调用 `monaco.editor.setTheme('vs' | 'vs-dark')`；
    - `YamlEditor` / `YamlDiff` 创建时使用当前主题。
 6. 日志/输出区域：
-   - Light 主题下使用浅色底 + 深色文字（或保持深色控制台风格，待确认）；
-   - Dark 主题下沿用现有深色控制台配色。
+   - Light 与 Dark 主题下均保留深色控制台风格（已确认）；
+   - 保证深色区域内的文字对比度。
 7. ECharts（后续监控页）预留 `dark` 主题初始化参数。
 
 ## 8. 非目标
@@ -142,15 +142,15 @@ DockerPilot 是面向内网服务器管理员的常驻管理平台，用户可�
 5. 首屏无主题闪烁。
 6. Chrome / Edge 最新版验证通过。
 
-## 10. 待确认项
+## 10. 已确认决策
 
-1. 首次访问默认策略：跟随系统（推荐）还是固定 Light？
-2. 是否增加第三个选项「跟随系统」（本次仅 Light / Dark 两选项）？
-3. Light 主题下日志/输出区域：跟随浅色（推荐）还是保留深色控制台风格？
-4. 切换入口是否只放顶栏，还是同时在系统设置页提供？
+1. 首次访问默认策略：跟随系统 `prefers-color-scheme`。
+2. 不增加第三个「跟随系统」选项，仅保留 Light / Dark 两选项。
+3. Light 主题下日志/输出区域保留深色控制台风格。
+4. 主题切换入口只放顶栏。
 
 ## 11. 实施方式
 
 - 纯前端改动，后端无需变更。
-- 计划改动：`main.ts`（引入 dark 变量）、`useTheme` store、`MainLayout.vue`（切换按钮）、各页面样式变量替换、`YamlEditor` / `YamlDiff` 主题联动、`request.ts` 无需改动。
-- 纳入 v0.1.0 版本。
+- 已实现：`main.ts`（引入 Element Plus dark 变量与全局主题样式）、`stores/theme.ts`、`MainLayout.vue`（顶栏切换按钮）、各页面 CSS 变量替换、`YamlEditor` / `YamlDiff` 主题联动、`index.html` 首屏防闪烁脚本。
+- 已纳入 v0.1.0 版本。

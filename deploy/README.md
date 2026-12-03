@@ -1,0 +1,60 @@
+# DockerPilot 离线部署说明（v0.1.0）
+
+## 构建与打包（联网环境执行一次）
+
+```bash
+cd docker-pilot
+docker build -f deploy/Dockerfile -t docker-pilot:0.1.0 .
+docker save docker-pilot:0.1.0 -o deploy/docker-pilot.tar
+```
+
+构建产物：
+
+- `deploy/docker-pilot.tar`：DockerPilot 镜像
+- `deploy/docker-compose.yml`
+- `deploy/config/application-prod.yml`
+- `deploy/scripts/*.sh`
+
+## 离线安装（目标 Linux 主机）
+
+将整个 `deploy/` 目录拷贝到目标主机，然后执行：
+
+```bash
+cd deploy
+chmod +x scripts/*.sh
+./scripts/install.sh
+```
+
+安装脚本会检查 Docker、Compose V2、Docker Socket、端口 8080，生成随机 `JWT_SECRET` 与管理员初始密码，加载镜像并启动。
+
+启动后访问：`http://<服务器IP>:8080`
+
+管理员账号与密码会打印在安装输出中，也保存在 `.env` 的 `ADMIN_USERNAME` / `ADMIN_PASSWORD`。首次登录后请在顶栏「修改密码」中修改。
+
+## 目录与权限
+
+```text
+deploy/
+├── docker-pilot.tar
+├── docker-compose.yml
+├── config/application-prod.yml
+├── scripts/
+├── data/     # SQLite、Compose 项目文件、上传/导出文件
+├── logs/     # DockerPilot 运行日志
+└── .env      # JWT 密钥、管理员初始密码、Docker Socket GID
+```
+
+容器以非 root 用户 `dockerpilot` 运行，通过 `group_add: DOCKER_GID` 获得 Docker Socket 访问权限；不修改宿主机 Socket 权限，不使用 privileged。
+
+## 常用运维
+
+```bash
+./scripts/start.sh      # 启动
+./scripts/stop.sh       # 停止
+./scripts/restart.sh    # 重启
+./scripts/backup.sh     # 备份 data/logs/.env
+./scripts/uninstall.sh  # 删除容器，保留数据
+./scripts/uninstall.sh --purge  # 删除容器并彻底删除数据（危险）
+```
+
+数据目录、Compose 项目文件、上传/导出文件与日志均挂载到宿主机，容器重建不会丢失。

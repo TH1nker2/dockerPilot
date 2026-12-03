@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:sqlite:/app/data/docker-pilot.db
+  servlet:
+    multipart:
+      max-file-size: 2GB
+      max-request-size: 2GB
+
+dockerpilot:
+  data-dir: /app/data
+  docker:
+    host: unix:///var/run/docker.sock
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-minutes: 480
+
+logging:
+  file:
+    name: /app/logs/docker-pilot.log

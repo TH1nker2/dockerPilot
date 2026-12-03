@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+  --dp-bg-page: #f5f7fa;
+  --dp-bg-surface: #ffffff;
+  --dp-text-primary: #303133;
+  --dp-text-secondary: #606266;
+  --dp-text-muted: #909399;
+  --dp-border: #e4e7ed;
+}
+
+html.dark {
+  color-scheme: dark;
+  --dp-bg-page: #141414;
+  --dp-bg-surface: #1d1e1f;
+  --dp-text-primary: #e5eaf3;
+  --dp-text-secondary: #a3a6ad;
+  --dp-text-muted: #8d9095;
+  --dp-border: #3c3c3c;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--dp-bg-page);
+  color: var(--dp-text-primary);
+}

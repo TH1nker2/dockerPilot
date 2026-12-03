@@ -7,6 +7,17 @@
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      (function () {
+        var theme = localStorage.getItem('dockerpilot_theme')
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        }
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark')
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

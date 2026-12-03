@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/target
+**/dist
+backend/data
+deploy/data
+deploy/logs
+.idea
+.vscode

@@ -60,7 +60,7 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f7fa;
+  background: var(--dp-bg-page);
 }
 .login-card {
   width: 360px;

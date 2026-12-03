@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import { useThemeStore } from '../stores/theme'
 
 ;(self as any).MonacoEnvironment = {
   getWorker() {
@@ -20,6 +21,7 @@ const props = withDefaults(
   }
 )
 
+const themeStore = useThemeStore()
 const container = ref<HTMLElement | null>(null)
 let editor: monaco.editor.IStandaloneDiffEditor | null = null
 let originalModel: monaco.editor.ITextModel | null = null
@@ -38,7 +40,7 @@ onMounted(() => {
     return
   }
   editor = monaco.editor.createDiffEditor(container.value, {
-    theme: 'vs-dark',
+    theme: themeStore.theme === 'dark' ? 'vs-dark' : 'vs',
     readOnly: true,
     automaticLayout: true,
     renderSideBySide: true,
@@ -51,6 +53,13 @@ onMounted(() => {
 watch(
   () => [props.original, props.modified],
   () => buildModels()
+)
+
+watch(
+  () => themeStore.theme,
+  (value) => {
+    monaco.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
+  }
 )
 
 onBeforeUnmount(() => {

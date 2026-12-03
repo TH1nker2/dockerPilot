@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import { useThemeStore } from '../stores/theme'
 
 ;(self as any).MonacoEnvironment = {
   getWorker() {
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
 
+const themeStore = useThemeStore()
 const container = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
@@ -37,7 +39,7 @@ onMounted(() => {
   editor = monaco.editor.create(container.value, {
     value: props.modelValue,
     language: 'yaml',
-    theme: 'vs-dark',
+    theme: themeStore.theme === 'dark' ? 'vs-dark' : 'vs',
     automaticLayout: true,
     minimap: { enabled: false },
     fontSize: 13,
@@ -68,6 +70,13 @@ watch(
   () => props.readOnly,
   (value) => {
     editor?.updateOptions({ readOnly: value })
+  }
+)
+
+watch(
+  () => themeStore.theme,
+  (value) => {
+    monaco.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
   }
 )
 
