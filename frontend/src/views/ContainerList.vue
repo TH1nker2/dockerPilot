@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import TerminalPanel from '../components/TerminalPanel.vue'
 import {
   createContainer,
   downloadContainerLogs,
@@ -32,6 +33,9 @@ const detailVisible = ref(false)
 const renameVisible = ref(false)
 const renameTarget = ref<ContainerItem | null>(null)
 const renameName = ref('')
+
+const terminalVisible = ref(false)
+const terminalContainerId = ref('')
 
 const createVisible = ref(false)
 const creating = ref(false)
@@ -217,6 +221,11 @@ function openRename(row: ContainerItem) {
   renameVisible.value = true
 }
 
+function openTerminal(row: ContainerItem) {
+  terminalContainerId.value = row.id
+  terminalVisible.value = true
+}
+
 async function onRename() {
   if (!renameTarget.value || !renameName.value.trim()) {
     ElMessage.warning('请输入新名称')
@@ -316,6 +325,7 @@ onBeforeUnmount(closeLogs)
         <template #default="{ row }">
           <el-button link type="primary" @click="onDetail(row)">详情</el-button>
           <el-button link type="primary" @click="onLogs(row)">日志</el-button>
+          <el-button link type="primary" @click="openTerminal(row)">终端</el-button>
           <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">启动</el-button>
           <el-button v-else link type="warning" @click="onStop(row)">停止</el-button>
           <el-button link type="primary" @click="onRestart(row)">重启</el-button>
@@ -406,6 +416,15 @@ onBeforeUnmount(closeLogs)
         <el-button @click="renameVisible = false">取消</el-button>
         <el-button type="primary" @click="onRename">保存</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="terminalVisible"
+      :title="`容器终端 - ${terminalContainerId.slice(0, 12)}`"
+      width="72%"
+      destroy-on-close
+    >
+      <TerminalPanel v-if="terminalVisible" :container-id="terminalContainerId" />
     </el-dialog>
 
     <el-drawer v-model="detailVisible" title="容器详情" size="45%">
