@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { listAuditLogs, type AuditLog } from '../api/audit'
+import { downloadSystemLog, getSystemLogs } from '../api/log'
 
+const activeTab = ref('audit')
 const items = ref<AuditLog[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -9,6 +11,10 @@ const pageSize = ref(20)
 const module = ref('')
 const result = ref('')
 const loading = ref(false)
+const systemLog = ref('')
+const systemLines = ref(200)
+const systemKeyword = ref('')
+const systemLoading = ref(false)
 
 const resultTag: Record<string, string> = {
   SUCCESS: 'success',
@@ -37,11 +43,30 @@ function refresh() {
   load()
 }
 
+async function loadSystemLog() {
+  systemLoading.value = true
+  try {
+    systemLog.value = await getSystemLogs(systemLines.value, systemKeyword.value || undefined)
+  } finally {
+    systemLoading.value = false
+  }
+}
+
+async function onDownloadSystemLog() {
+  try {
+    await downloadSystemLog()
+  } catch {
+    // 错误由请求层处理
+  }
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div>
+  <el-tabs v-model="activeTab">
+    <el-tab-pane label="审计日志" name="audit">
+      <div>
     <div class="toolbar">
       <el-input
         v-model="module"
@@ -86,7 +111,21 @@ onMounted(load)
       @current-change="load"
       @size-change="refresh"
     />
-  </div>
+      </div>
+    </el-tab-pane>
+    <el-tab-pane label="系统日志" name="system">
+      <div class="toolbar">
+        <el-input-number v-model="systemLines" :min="10" :max="5000" :step="100" />
+        <el-input v-model="systemKeyword" placeholder="关键词筛选" clearable style="width: 240px" />
+        <el-button type="primary" @click="loadSystemLog">查询</el-button>
+        <el-button @click="loadSystemLog">刷新</el-button>
+        <el-button @click="onDownloadSystemLog">下载日志</el-button>
+      </div>
+      <div v-loading="systemLoading" class="log-box">
+        <pre>{{ systemLog || '暂无系统日志' }}</pre>
+      </div>
+    </el-tab-pane>
+  </el-tabs>
 </template>
 
 <style scoped>
@@ -99,5 +138,20 @@ onMounted(load)
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;
+}
+.log-box {
+  height: 520px;
+  overflow: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 12px;
+}
+.log-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  line-height: 1.6;
 }
 </style>

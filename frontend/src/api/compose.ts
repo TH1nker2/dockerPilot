@@ -50,6 +50,7 @@ export interface ComposeProjectPayload {
   description?: string
   yaml: string
   env?: string
+  source?: string
 }
 
 export function listProjects(params: {

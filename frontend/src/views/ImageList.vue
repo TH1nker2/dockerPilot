@@ -9,6 +9,7 @@ import {
   importImage,
   listImages,
   pullImage,
+  pushImage,
   removeImage,
   tagImage,
   type ImageDetail,
@@ -31,6 +32,10 @@ const pullLoading = ref(false)
 const tagVisible = ref(false)
 const tagForm = ref({ repository: '', tag: 'latest' })
 const tagImageId = ref('')
+
+const pushVisible = ref(false)
+const pushImageId = ref('')
+const pushForm = ref({ repository: '', tag: 'latest' })
 
 const detailVisible = ref(false)
 const detail = ref<ImageDetail | null>(null)
@@ -96,6 +101,27 @@ function openTag(row: ImageItem) {
   tagImageId.value = row.id
   tagForm.value = { repository: '', tag: 'latest' }
   tagVisible.value = true
+}
+
+function openPush(row: ImageItem) {
+  pushImageId.value = row.id
+  const first = row.repoTags.find((tag) => tag !== '<none>:<none>') || ''
+  const slash = first.lastIndexOf('/')
+  const colon = first.lastIndexOf(':')
+  pushForm.value = colon > slash
+    ? { repository: first.slice(0, colon), tag: first.slice(colon + 1) }
+    : { repository: first, tag: 'latest' }
+  pushVisible.value = true
+}
+
+async function onPush() {
+  if (!pushForm.value.repository) {
+    ElMessage.warning('请输入目标仓库')
+    return
+  }
+  await pushImage(pushForm.value.repository, pushForm.value.tag || 'latest')
+  ElMessage.success('镜像推送成功')
+  pushVisible.value = false
 }
 
 async function onTag() {
@@ -284,6 +310,7 @@ onBeforeUnmount(clearTaskTimer)
         <template #default="{ row }">
           <el-button link type="primary" @click="onDetail(row)">详情</el-button>
           <el-button link type="primary" @click="openTag(row)">Tag</el-button>
+          <el-button link type="primary" @click="openPush(row)">推送</el-button>
           <el-button link type="primary" @click="onContainers(row)">关联容器</el-button>
           <el-button link type="danger" @click="onRemove(row)">删除</el-button>
         </template>
@@ -328,6 +355,21 @@ onBeforeUnmount(clearTaskTimer)
       <template #footer>
         <el-button @click="tagVisible = false">取消</el-button>
         <el-button type="primary" @click="onTag">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="pushVisible" title="推送镜像" width="460px">
+      <el-form label-width="90px">
+        <el-form-item label="目标仓库">
+          <el-input v-model="pushForm.repository" placeholder="例如 registry.example.com/team/app" />
+        </el-form-item>
+        <el-form-item label="Tag">
+          <el-input v-model="pushForm.tag" placeholder="latest" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pushVisible = false">取消</el-button>
+        <el-button type="primary" @click="onPush">推送</el-button>
       </template>
     </el-dialog>
 

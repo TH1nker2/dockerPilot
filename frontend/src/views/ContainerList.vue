@@ -7,6 +7,7 @@ import {
   listContainers,
   pauseContainer,
   removeContainer,
+  renameContainer,
   restartContainer,
   resumeContainer,
   startContainer,
@@ -26,6 +27,10 @@ const loading = ref(false)
 
 const detail = ref<ContainerDetail | null>(null)
 const detailVisible = ref(false)
+
+const renameVisible = ref(false)
+const renameTarget = ref<ContainerItem | null>(null)
+const renameName = ref('')
 
 const createVisible = ref(false)
 const creating = ref(false)
@@ -164,6 +169,23 @@ function onRemove(row: ContainerItem) {
   act(() => removeContainer(row.id, true), '删除', `确定要强制删除容器 ${row.name} 吗？该操作不可恢复。`)
 }
 
+function openRename(row: ContainerItem) {
+  renameTarget.value = row
+  renameName.value = row.name
+  renameVisible.value = true
+}
+
+async function onRename() {
+  if (!renameTarget.value || !renameName.value.trim()) {
+    ElMessage.warning('请输入新名称')
+    return
+  }
+  await renameContainer(renameTarget.value.id, renameName.value.trim())
+  ElMessage.success('容器重命名成功')
+  renameVisible.value = false
+  load()
+}
+
 async function onDetail(row: ContainerItem) {
   detail.value = await getContainer(row.id)
   detailVisible.value = true
@@ -224,13 +246,14 @@ onBeforeUnmount(closeLogs)
       <el-table-column label="创建时间" width="170">
         <template #default="{ row }">{{ formatCreated(row.created) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="340" fixed="right">
+      <el-table-column label="操作" width="390" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="onDetail(row)">详情</el-button>
           <el-button link type="primary" @click="onLogs(row)">日志</el-button>
           <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">启动</el-button>
           <el-button v-else link type="warning" @click="onStop(row)">停止</el-button>
           <el-button link type="primary" @click="onRestart(row)">重启</el-button>
+          <el-button link type="primary" @click="openRename(row)">重命名</el-button>
           <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">暂停</el-button>
           <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">恢复</el-button>
           <el-button link type="danger" @click="onRemove(row)">删除</el-button>
@@ -295,6 +318,18 @@ onBeforeUnmount(closeLogs)
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
         <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="renameVisible" title="重命名容器" width="440px">
+      <el-form label-width="80px">
+        <el-form-item label="新名称">
+          <el-input v-model="renameName" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="renameVisible = false">取消</el-button>
+        <el-button type="primary" @click="onRename">保存</el-button>
       </template>
     </el-dialog>
 

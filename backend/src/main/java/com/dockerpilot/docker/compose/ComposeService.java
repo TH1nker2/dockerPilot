@@ -129,7 +129,8 @@ public class ComposeService {
             project.setProjectDir(projectDir.toString());
             project.setComposeFilePath(composeFile.toString());
             project.setEnvFilePath(envPath);
-            project.setSource("CREATED");
+            project.setSource(request.getSource() == null || request.getSource().isBlank()
+                    ? "CREATED" : request.getSource());
             project.setServiceCount(countServices(request.getYaml()));
             project.setCreatedAt(now);
             project.setUpdatedAt(now);

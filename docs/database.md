@@ -1,4 +1,4 @@
-# DockerPilot 数据库设计（v0.1.0）
+# DockerPilot 数据库设计（v0.2.0）
 
 数据库：SQLite，默认位置 `/app/data/docker-pilot.db`（本地开发为 `./data/docker-pilot.db`）。启用 WAL、外键约束。
 

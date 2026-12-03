@@ -10,6 +10,7 @@ public class ComposeProjectRequest {
     @NotBlank(message = "Compose YAML 不能为空")
     private String yaml;
     private String env;
+    private String source;
 
     public String getName() {
         return name;
@@ -41,5 +42,13 @@ public class ComposeProjectRequest {
 
     public void setEnv(String env) {
         this.env = env;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 }

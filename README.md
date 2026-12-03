@@ -1,6 +1,6 @@
 # DockerPilot
 
-**版本：** v0.1.0
+**版本：** v0.2.0
 
 DockerPilot 是一款单容器部署的 Docker 可视化管理平台，运行在 Linux 内网离线环境，通过挂载宿主机 Docker Socket 管理宿主机 Docker Engine。
 

@@ -26,6 +26,10 @@ const createForm = ref({
   env: ''
 })
 
+const importVisible = ref(false)
+const importing = ref(false)
+const importForm = ref({ name: '', description: '', yaml: '' })
+
 const deleteVisible = ref(false)
 const deleteTarget = ref<ComposeProject | null>(null)
 const deleteOptions = ref({ removeVolumes: false, deleteFiles: true })
@@ -61,6 +65,44 @@ function refresh() {
 function openCreate() {
   createForm.value = { name: '', description: '', yaml: defaultYaml, env: '' }
   createVisible.value = true
+}
+
+function openImport() {
+  importForm.value = { name: '', description: '', yaml: '' }
+  importVisible.value = true
+}
+
+async function handleImportFile(options: any) {
+  const file = options.file as File
+  importForm.value.yaml = await file.text()
+  if (!importForm.value.name) {
+    importForm.value.name = file.name
+      .replace(/\.(ya?ml)$/i, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '-')
+  }
+  options.onSuccess?.({})
+}
+
+async function onImport() {
+  if (!importForm.value.name.trim() || !importForm.value.yaml.trim()) {
+    ElMessage.warning('请填写项目名称并选择 Compose 文件')
+    return
+  }
+  importing.value = true
+  try {
+    const project = await createProject({
+      name: importForm.value.name.trim(),
+      description: importForm.value.description,
+      yaml: importForm.value.yaml,
+      source: 'IMPORTED'
+    })
+    ElMessage.success('项目导入成功')
+    importVisible.value = false
+    router.push(`/compose/${project.id}`)
+  } finally {
+    importing.value = false
+  }
 }
 
 async function onCreate() {
@@ -142,6 +184,7 @@ onMounted(load)
       <el-button type="primary" @click="refresh">查询</el-button>
       <el-button @click="load">刷新</el-button>
       <el-button type="primary" plain @click="openCreate">创建项目</el-button>
+      <el-button type="primary" plain @click="openImport">导入项目</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
@@ -196,6 +239,29 @@ onMounted(load)
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
         <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="importVisible" title="导入 Compose 项目" width="720px">
+      <el-form label-width="100px">
+        <el-form-item label="项目名称" required>
+          <el-input v-model="importForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
+        </el-form-item>
+        <el-form-item label="项目描述">
+          <el-input v-model="importForm.description" />
+        </el-form-item>
+        <el-form-item label="Compose 文件">
+          <el-upload :show-file-list="false" :http-request="handleImportFile" accept=".yml,.yaml">
+            <el-button>选择 .yml / .yaml 文件</el-button>
+          </el-upload>
+        </el-form-item>
+        <el-form-item label="YAML 内容">
+          <el-input v-model="importForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="importVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importing" @click="onImport">导入</el-button>
       </template>
     </el-dialog>
 

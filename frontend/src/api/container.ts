@@ -91,6 +91,10 @@ export function removeContainer(id: string, force = true) {
   return request.delete(`/containers/${id}`, { params: { force } })
 }
 
+export function renameContainer(id: string, name: string) {
+  return request.post(`/containers/${id}/rename`, null, { params: { name } })
+}
+
 export async function streamContainerLogs(
   id: string,
   onMessage: (text: string) => void

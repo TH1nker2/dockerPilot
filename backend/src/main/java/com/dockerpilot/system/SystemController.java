@@ -32,7 +32,7 @@ public class SystemController {
 
     public SystemController(SystemConfigService configService,
                             SystemBackupService backupService,
-                            @Value("${dockerpilot.version:0.1.0}") String appVersion,
+                            @Value("${dockerpilot.version:0.2.0}") String appVersion,
                             @Value("${dockerpilot.data-dir}") String dataDir,
                             @Value("${dockerpilot.docker.host}") String dockerHost) {
         this.configService = configService;
