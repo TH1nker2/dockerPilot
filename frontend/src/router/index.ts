@@ -24,7 +24,7 @@ const router = createRouter({
         { path: 'monitor', component: () => import('../views/Monitor.vue') },
         { path: 'tasks', component: () => import('../views/TaskList.vue') },
         { path: 'logs', component: () => import('../views/AuditLog.vue') },
-        { path: 'settings', component: () => import('../views/Placeholder.vue') }
+        { path: 'settings', component: () => import('../views/Settings.vue') }
       ]
     }
   ]

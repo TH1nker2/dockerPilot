@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  createBackup,
+  downloadBackup,
+  getSystemConfig,
+  getSystemInfo,
+  listBackups,
+  restoreBackup,
+  updateSystemConfig,
+  type BackupInfo,
+  type SystemInfo
+} from '../api/system'
+
+const activeTab = ref('basic')
+const info = ref<SystemInfo | null>(null)
+const backups = ref<BackupInfo[]>([])
+const saving = ref(false)
+const form = ref({
+  sampleSeconds: 10,
+  retentionDays: 7,
+  logLevel: 'INFO'
+})
+
+async function load() {
+  info.value = await getSystemInfo()
+  const config = await getSystemConfig()
+  form.value = {
+    sampleSeconds: Math.round(Number(config['monitor.sample-interval-ms'] || 10000) / 1000),
+    retentionDays: Number(config['monitor.retention-days'] || 7),
+    logLevel: config['logging.level'] || 'INFO'
+  }
+  backups.value = await listBackups()
+}
+
+async function onSave() {
+  saving.value = true
+  try {
+    await updateSystemConfig({
+      'monitor.sample-interval-ms': String(form.value.sampleSeconds * 1000),
+      'monitor.retention-days': String(form.value.retentionDays),
+      'logging.level': form.value.logLevel
+    })
+    ElMessage.success('配置已保存')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function onCreateBackup() {
+  const backup = await createBackup()
+  ElMessage.success(`备份已创建：${backup.name}`)
+  backups.value = await listBackups()
+}
+
+async function onDownload(backup: BackupInfo) {
+  try {
+    await downloadBackup(backup.name)
+    ElMessage.success('下载已开始')
+  } catch (error: any) {
+    ElMessage.error(error?.message || '下载失败')
+  }
+}
+
+async function handleRestore(options: any) {
+  try {
+    await ElMessageBox.confirm(
+      '恢复将替换当前数据库与 Compose 项目文件，完成后必须重启 DockerPilot 才会生效。是否继续？',
+      '危险操作确认',
+      { type: 'warning', confirmButtonText: '上传并准备恢复', cancelButtonText: '取消' }
+    )
+  } catch {
+    options.onError?.(new Error('cancelled'))
+    return
+  }
+  const message = await restoreBackup(options.file)
+  ElMessage.success(message)
+  options.onSuccess?.(message)
+}
+
+function formatBytes(value: number) {
+  const units = ['B', 'KB', 'MB', 'GB']
+  let size = value
+  let index = 0
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024
+    index++
+  }
+  return `${size.toFixed(1)} ${units[index]}`
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <el-tabs v-model="activeTab">
+    <el-tab-pane label="基本设置" name="basic">
+      <el-card>
+        <el-form label-width="160px" style="max-width: 640px">
+          <el-form-item label="监控采样间隔（秒）">
+            <el-input-number v-model="form.sampleSeconds" :min="3" :max="300" />
+          </el-form-item>
+          <el-form-item label="监控历史保留（天）">
+            <el-input-number v-model="form.retentionDays" :min="1" :max="365" />
+          </el-form-item>
+          <el-form-item label="系统日志级别">
+            <el-select v-model="form.logLevel" style="width: 200px">
+              <el-option label="DEBUG" value="DEBUG" />
+              <el-option label="INFO" value="INFO" />
+              <el-option label="WARN" value="WARN" />
+              <el-option label="ERROR" value="ERROR" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="saving" @click="onSave">保存配置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </el-tab-pane>
+
+    <el-tab-pane label="系统信息" name="info">
+      <el-card>
+        <el-descriptions v-if="info" :column="2" border>
+          <el-descriptions-item label="版本">{{ info.version }}</el-descriptions-item>
+          <el-descriptions-item label="Java">{{ info.javaVersion }}</el-descriptions-item>
+          <el-descriptions-item label="操作系统">{{ info.os }}</el-descriptions-item>
+          <el-descriptions-item label="架构">{{ info.arch }}</el-descriptions-item>
+          <el-descriptions-item label="数据目录">{{ info.dataDir }}</el-descriptions-item>
+          <el-descriptions-item label="Docker Host">{{ info.dockerHost }}</el-descriptions-item>
+          <el-descriptions-item label="服务器时间">{{ info.serverTime }}</el-descriptions-item>
+        </el-descriptions>
+      </el-card>
+    </el-tab-pane>
+
+    <el-tab-pane label="备份恢复" name="backup">
+      <el-card>
+        <div class="toolbar">
+          <el-button type="primary" @click="onCreateBackup">创建备份</el-button>
+          <el-upload :show-file-list="false" :http-request="handleRestore" accept=".zip">
+            <el-button type="warning" plain>上传备份并恢复</el-button>
+          </el-upload>
+          <span class="hint">上传恢复包后需重启 DockerPilot 才会生效。</span>
+        </div>
+        <el-table :data="backups" border size="small">
+          <el-table-column prop="name" label="备份文件" min-width="260" />
+          <el-table-column label="大小" width="120">
+            <template #default="{ row }">{{ formatBytes(row.size) }}</template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="创建时间" min-width="220" />
+          <el-table-column label="操作" width="100">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="onDownload(row)">下载</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-empty v-if="backups.length === 0" description="暂无备份" />
+      </el-card>
+    </el-tab-pane>
+  </el-tabs>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.hint {
+  color: var(--dp-text-secondary);
+  font-size: 12px;
+}
+</style>

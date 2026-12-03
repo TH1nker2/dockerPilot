@@ -1,0 +1,48 @@
+import request from './request'
+
+export interface SystemInfo {
+  version: string
+  javaVersion: string
+  os: string
+  arch: string
+  dataDir: string
+  dockerHost: string
+  serverTime: string
+}
+
+export interface BackupInfo {
+  name: string
+  size: number
+  createdAt: string
+}
+
+export const getSystemInfo = () => request.get('/system/info') as Promise<SystemInfo>
+export const getSystemConfig = () => request.get('/system/config') as Promise<Record<string, string>>
+export const updateSystemConfig = (values: Record<string, string>) => request.put('/system/config', values)
+export const createBackup = () => request.post('/system/backup') as Promise<BackupInfo>
+export const listBackups = () => request.get('/system/backups') as Promise<BackupInfo[]>
+
+export async function downloadBackup(name: string) {
+  const token = localStorage.getItem('dockerpilot_token') || ''
+  const resp = await fetch(`/api/v1/system/backups/${encodeURIComponent(name)}/download`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  if (!resp.ok) {
+    throw new Error(`下载失败: HTTP ${resp.status}`)
+  }
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export function restoreBackup(file: File): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/system/restore', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}

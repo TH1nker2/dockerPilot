@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dockerpilot.docker.DockerClientFactory;
 import com.dockerpilot.monitor.mapper.ContainerMetricMapper;
 import com.dockerpilot.monitor.mapper.HostMetricMapper;
+import com.dockerpilot.system.SystemConfigService;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.model.BlkioStatEntry;
 import com.github.dockerjava.api.model.Container;
@@ -33,17 +34,20 @@ public class MonitorService {
     private final DockerClientFactory clientFactory;
     private final HostMetricMapper hostMapper;
     private final ContainerMetricMapper containerMapper;
+    private final SystemConfigService configService;
     private final Path dataDir;
     private final int retentionDays;
 
     public MonitorService(DockerClientFactory clientFactory,
                           HostMetricMapper hostMapper,
                           ContainerMetricMapper containerMapper,
+                          SystemConfigService configService,
                           @Value("${dockerpilot.data-dir}") String dataDir,
                           @Value("${dockerpilot.monitor.retention-days:7}") int retentionDays) {
         this.clientFactory = clientFactory;
         this.hostMapper = hostMapper;
         this.containerMapper = containerMapper;
+        this.configService = configService;
         this.dataDir = Path.of(dataDir).toAbsolutePath().normalize();
         this.retentionDays = retentionDays;
     }
@@ -84,7 +88,18 @@ public class MonitorService {
                 .orderByAsc(ContainerMetric::getSampledAt));
     }
 
-    @Scheduled(fixedDelayString = "${dockerpilot.monitor.sample-interval-ms:10000}")
+    private volatile long lastSample = 0;
+
+    @Scheduled(fixedDelay = 1000)
+    public void sampleTick() {
+        long interval = configService.getLong("monitor.sample-interval-ms", 10000);
+        if (System.currentTimeMillis() - lastSample < interval) {
+            return;
+        }
+        lastSample = System.currentTimeMillis();
+        sample();
+    }
+
     public void sample() {
         try {
             HostView host = collectHost();
@@ -118,7 +133,8 @@ public class MonitorService {
 
     @Scheduled(fixedDelay = 60L * 60L * 1000L)
     public void cleanup() {
-        String cutoff = LocalDateTime.now().minusDays(retentionDays).toString();
+        int days = (int) configService.getLong("monitor.retention-days", retentionDays);
+        String cutoff = LocalDateTime.now().minusDays(days).toString();
         hostMapper.delete(new LambdaQueryWrapper<HostMetric>().lt(HostMetric::getSampledAt, cutoff));
         containerMapper.delete(new LambdaQueryWrapper<ContainerMetric>().lt(ContainerMetric::getSampledAt, cutoff));
     }
