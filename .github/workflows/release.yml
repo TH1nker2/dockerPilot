@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate version consistency
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          BACKEND_VERSION="$(python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
+          print(ET.parse('backend/pom.xml').find('m:version', ns).text)
+          PY
+          )"
+          FRONTEND_VERSION="$(node -p "require('./frontend/package.json').version")"
+          echo "tag=${TAG_VERSION} backend=${BACKEND_VERSION} frontend=${FRONTEND_VERSION}"
+          if [ "${TAG_VERSION}" != "${BACKEND_VERSION}" ] || [ "${TAG_VERSION}" != "${FRONTEND_VERSION}" ]; then
+            echo "Tag version must match backend/pom.xml and frontend/package.json" >&2
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DockerPilot ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
