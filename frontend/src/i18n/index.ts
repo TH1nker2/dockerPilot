@@ -10,6 +10,9 @@ export const i18n = createI18n({
   legacy: false,
   locale: initialLocale,
   fallbackLocale: 'zh-CN',
+  missingWarn: false,
+  fallbackWarn: false,
+  missing: (_locale, key) => (key.startsWith('ui.') ? key.slice(3) : key),
   messages: {
     'zh-CN': zhCN,
     'en-US': enUS

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import TerminalPanel from '../components/TerminalPanel.vue'
 import {
   createContainer,
@@ -20,6 +21,7 @@ import {
 } from '../api/container'
 
 const items = ref<ContainerItem[]>([])
+const { t } = useI18n()
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
@@ -295,44 +297,44 @@ onBeforeUnmount(closeLogs)
 <template>
   <div>
     <div class="toolbar">
-      <el-input v-model="search" placeholder="按名称 / ID / 镜像搜索" clearable style="width: 260px" @keyup.enter="refresh" />
-      <el-select v-model="status" placeholder="全部状态" clearable style="width: 160px" @change="refresh">
-        <el-option label="运行中" value="running" />
-        <el-option label="已退出" value="exited" />
-        <el-option label="已创建" value="created" />
-        <el-option label="已暂停" value="paused" />
-        <el-option label="重启中" value="restarting" />
+      <el-input v-model="search" :placeholder="t('ui.按名称 / ID / 镜像搜索')" clearable style="width: 260px" @keyup.enter="refresh" />
+      <el-select v-model="status" :placeholder="t('ui.全部状态')" clearable style="width: 160px" @change="refresh">
+        <el-option :label="t('ui.运行中')" value="running" />
+        <el-option :label="t('ui.已退出')" value="exited" />
+        <el-option :label="t('ui.已创建')" value="created" />
+        <el-option :label="t('ui.已暂停')" value="paused" />
+        <el-option :label="t('ui.重启中')" value="restarting" />
       </el-select>
-      <el-button type="primary" @click="refresh">查询</el-button>
-      <el-button @click="load">刷新</el-button>
-      <el-button type="primary" plain @click="openCreate">创建容器</el-button>
+      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
+      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      <el-button type="primary" plain @click="openCreate">{{ t('ui.创建容器') }}</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
-      <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
-      <el-table-column label="状态" width="110">
+      <el-table-column prop="name" :label="t('ui.名称')" min-width="160" show-overflow-tooltip />
+      <el-table-column :label="t('ui.状态')" width="110">
         <template #default="{ row }">
           <el-tag :type="stateTag[row.state] || 'info'" size="small">{{ row.state }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="image" label="镜像" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="ports" label="端口" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="composeProject" label="Compose 项目" width="140" show-overflow-tooltip />
-      <el-table-column label="创建时间" width="170">
+      <el-table-column prop="image" :label="t('ui.镜像')" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="ports" :label="t('ui.端口')" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="composeProject" :label="t('ui.Compose 项目')" width="140" show-overflow-tooltip />
+      <el-table-column :label="t('ui.创建时间')" width="170">
         <template #default="{ row }">{{ formatCreated(row.created) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="390" fixed="right">
+      <el-table-column :label="t('ui.操作')" width="390" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="onDetail(row)">详情</el-button>
-          <el-button link type="primary" @click="onLogs(row)">日志</el-button>
-          <el-button link type="primary" @click="openTerminal(row)">终端</el-button>
-          <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">启动</el-button>
-          <el-button v-else link type="warning" @click="onStop(row)">停止</el-button>
-          <el-button link type="primary" @click="onRestart(row)">重启</el-button>
-          <el-button link type="primary" @click="openRename(row)">重命名</el-button>
-          <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">暂停</el-button>
-          <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">恢复</el-button>
-          <el-button link type="danger" @click="onRemove(row)">删除</el-button>
+          <el-button link type="primary" @click="onDetail(row)">{{ t('ui.详情') }}</el-button>
+          <el-button link type="primary" @click="onLogs(row)">{{ t('ui.日志') }}</el-button>
+          <el-button link type="primary" @click="openTerminal(row)">{{ t('ui.终端') }}</el-button>
+          <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">{{ t('ui.启动') }}</el-button>
+          <el-button v-else link type="warning" @click="onStop(row)">{{ t('ui.停止') }}</el-button>
+          <el-button link type="primary" @click="onRestart(row)">{{ t('ui.重启') }}</el-button>
+          <el-button link type="primary" @click="openRename(row)">{{ t('ui.重命名') }}</el-button>
+          <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">{{ t('ui.暂停') }}</el-button>
+          <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">{{ t('ui.恢复') }}</el-button>
+          <el-button link type="danger" @click="onRemove(row)">{{ t('ui.删除') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -348,50 +350,50 @@ onBeforeUnmount(closeLogs)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="createVisible" title="创建容器" width="640px">
+    <el-dialog v-model="createVisible" :title="t('ui.创建容器')" width="640px">
       <el-form label-width="100px">
-        <el-form-item label="镜像" required>
+        <el-form-item :label="t('ui.镜像')" required>
           <el-input v-model="createForm.image" placeholder="例如 docker.m.daocloud.io/library/alpine:3.20" />
         </el-form-item>
-        <el-form-item label="容器名称">
+        <el-form-item :label="t('ui.容器名称')">
           <el-input v-model="createForm.name" />
         </el-form-item>
-        <el-form-item label="Entrypoint">
+        <el-form-item :label="t('ui.Entrypoint')">
           <el-input v-model="createForm.entrypoint" />
         </el-form-item>
-        <el-form-item label="启动命令">
+        <el-form-item :label="t('ui.启动命令')">
           <el-input v-model="createForm.command" />
         </el-form-item>
-        <el-form-item label="环境变量">
+        <el-form-item :label="t('ui.环境变量')">
           <el-input v-model="createForm.envText" type="textarea" :rows="3" placeholder="每行一个，例如 KEY=VALUE" />
         </el-form-item>
-        <el-form-item label="端口映射">
+        <el-form-item :label="t('ui.端口映射')">
           <el-input v-model="createForm.portsText" type="textarea" :rows="2" placeholder="每行一个，例如 8080:80/tcp" />
         </el-form-item>
-        <el-form-item label="挂载">
+        <el-form-item :label="t('ui.挂载')">
           <el-input v-model="createForm.bindsText" type="textarea" :rows="2" placeholder="每行一个，例如 /host/path:/container/path" />
         </el-form-item>
-        <el-form-item label="网络">
+        <el-form-item :label="t('ui.网络')">
           <el-input v-model="createForm.network" placeholder="默认 bridge" />
         </el-form-item>
-        <el-form-item label="重启策略">
+        <el-form-item :label="t('ui.重启策略')">
           <el-select v-model="createForm.restartPolicy" style="width: 200px">
-            <el-option label="不自动重启" value="no" />
-            <el-option label="总是重启" value="always" />
-            <el-option label="除非手动停止" value="unless-stopped" />
-            <el-option label="失败时重启" value="on-failure" />
+            <el-option :label="t('ui.不自动重启')" value="no" />
+            <el-option :label="t('ui.总是重启')" value="always" />
+            <el-option :label="t('ui.除非手动停止')" value="unless-stopped" />
+            <el-option :label="t('ui.失败时重启')" value="on-failure" />
           </el-select>
         </el-form-item>
-        <el-form-item label="特权模式">
+        <el-form-item :label="t('ui.特权模式')">
           <el-switch v-model="createForm.privileged" />
         </el-form-item>
-        <el-form-item label="DNS">
+        <el-form-item :label="t('ui.DNS')">
           <el-input v-model="createForm.dnsText" type="textarea" :rows="2" placeholder="每行一个，例如 8.8.8.8" />
         </el-form-item>
-        <el-form-item label="CPU 限制">
+        <el-form-item :label="t('ui.CPU 限制')">
           <el-input-number v-model="createForm.cpuLimit" :min="0" :step="0.1" placeholder="核数，例如 1.5" />
         </el-form-item>
-        <el-form-item label="内存限制（MB）">
+        <el-form-item :label="t('ui.内存限制（MB）')">
           <el-input-number v-model="createForm.memoryLimitMb" :min="0" :step="64" placeholder="例如 512" />
         </el-form-item>
         <el-alert
@@ -401,49 +403,49 @@ onBeforeUnmount(closeLogs)
         />
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="renameVisible" title="重命名容器" width="440px">
+    <el-dialog v-model="renameVisible" :title="t('ui.重命名容器')" width="440px">
       <el-form label-width="80px">
-        <el-form-item label="新名称">
+        <el-form-item :label="t('ui.新名称')">
           <el-input v-model="renameName" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="renameVisible = false">取消</el-button>
-        <el-button type="primary" @click="onRename">保存</el-button>
+        <el-button @click="renameVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onRename">{{ t('common.save') }}</el-button>
       </template>
     </el-dialog>
 
     <el-dialog
       v-model="terminalVisible"
-      :title="`容器终端 - ${terminalContainerId.slice(0, 12)}`"
+      :title="`${t('ui.容器终端')} - ${terminalContainerId.slice(0, 12)}`"
       width="72%"
       destroy-on-close
     >
       <TerminalPanel v-if="terminalVisible" :container-id="terminalContainerId" />
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" title="容器详情" size="45%">
+    <el-drawer v-model="detailVisible" :title="t('ui.容器详情')" size="45%">
       <div class="drawer-actions">
-        <el-button type="primary" plain @click="onRecreate">克隆 / 重建</el-button>
+        <el-button type="primary" plain @click="onRecreate">{{ t('ui.克隆 / 重建') }}</el-button>
       </div>
       <template v-if="detail">
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.名称')">{{ detail.name }}</el-descriptions-item>
           <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
-          <el-descriptions-item label="镜像">{{ detail.image }}</el-descriptions-item>
-          <el-descriptions-item label="状态">{{ detail.state }}</el-descriptions-item>
-          <el-descriptions-item label="重启策略">{{ detail.restartPolicy }}</el-descriptions-item>
-          <el-descriptions-item label="特权模式">{{ detail.privileged ? '是' : '否' }}</el-descriptions-item>
-          <el-descriptions-item label="端口">{{ detail.ports.join(', ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="挂载">{{ detail.binds.join(', ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="网络">{{ detail.networks.join(', ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="命令">{{ detail.cmd.join(' ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="环境变量">
+          <el-descriptions-item :label="t('ui.镜像')">{{ detail.image }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.状态')">{{ detail.state }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.重启策略')">{{ detail.restartPolicy }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.特权模式')">{{ detail.privileged ? 'Yes' : 'No' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.端口')">{{ detail.ports.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.挂载')">{{ detail.binds.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.网络')">{{ detail.networks.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.命令')">{{ detail.cmd.join(' ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.环境变量')">
             <div v-for="e in detail.env" :key="e" class="env-line">{{ e }}</div>
             <span v-if="!detail.env || detail.env.length === 0">-</span>
           </el-descriptions-item>
@@ -451,16 +453,16 @@ onBeforeUnmount(closeLogs)
       </template>
     </el-drawer>
 
-    <el-dialog v-model="logsVisible" title="容器日志" width="70%" @closed="closeLogs">
+    <el-dialog v-model="logsVisible" :title="t('ui.容器日志')" width="70%" @closed="closeLogs">
       <div class="log-toolbar">
-        <el-input v-model="logsKeyword" placeholder="关键词过滤" clearable style="width: 260px" />
-        <el-button @click="onDownloadLogs">下载日志</el-button>
+        <el-input v-model="logsKeyword" :placeholder="t('ui.关键词过滤')" clearable style="width: 260px" />
+        <el-button @click="onDownloadLogs">{{ t('ui.下载日志') }}</el-button>
       </div>
       <div v-loading="logsLoading" ref="logsContainer" class="logs-box">
-        <pre>{{ filteredLogs || '暂无日志输出' }}</pre>
+        <pre>{{ filteredLogs || t('ui.暂无日志输出') }}</pre>
       </div>
       <template #footer>
-        <el-button @click="logsVisible = false">关闭</el-button>
+        <el-button @click="logsVisible = false">{{ t('ui.关闭') }}</el-button>
       </template>
     </el-dialog>
   </div>

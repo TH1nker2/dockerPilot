@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   buildImage,
   downloadExport,
@@ -19,6 +20,7 @@ import {
 import { getTask, type SysTask } from '../api/task'
 
 const items = ref<ImageItem[]>([])
+const { t } = useI18n()
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
@@ -300,20 +302,20 @@ onBeforeUnmount(clearTaskTimer)
     <div class="toolbar">
       <el-input
         v-model="search"
-        placeholder="按镜像 ID / 标签搜索"
+        :placeholder="t('ui.按镜像 ID / 标签搜索')"
         clearable
         style="width: 260px"
         @keyup.enter="refresh"
       />
-      <el-button type="primary" @click="refresh">查询</el-button>
-      <el-button @click="load">刷新</el-button>
-      <el-button type="primary" plain @click="pullVisible = true">拉取镜像</el-button>
-      <el-button type="primary" plain @click="openBuild">构建镜像</el-button>
+      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
+      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      <el-button type="primary" plain @click="pullVisible = true">{{ t('ui.拉取镜像') }}</el-button>
+      <el-button type="primary" plain @click="openBuild">{{ t('ui.构建镜像') }}</el-button>
       <el-upload :show-file-list="false" :http-request="handleUpload" accept=".tar">
-        <el-button type="primary" plain>导入镜像</el-button>
+        <el-button type="primary" plain>{{ t('ui.导入镜像') }}</el-button>
       </el-upload>
       <el-button type="success" plain :disabled="selected.length === 0" @click="onExport">
-        导出所选（{{ selected.length }}）
+        {{ t('ui.导出所选') }} ({{ selected.length }})
       </el-button>
       <div v-if="importing" class="upload-progress">
         <el-progress :percentage="uploadPercent" :stroke-width="8" style="width: 180px" />
@@ -322,7 +324,7 @@ onBeforeUnmount(clearTaskTimer)
 
     <el-table v-loading="loading" :data="items" border stripe @selection-change="onSelectionChange">
       <el-table-column type="selection" width="48" />
-      <el-table-column label="镜像" min-width="260" show-overflow-tooltip>
+      <el-table-column :label="t('ui.镜像')" min-width="260" show-overflow-tooltip>
         <template #default="{ row }">
           <span v-if="row.repoTags && row.repoTags.length">{{ row.repoTags.join(' | ') }}</span>
           <span v-else class="muted">&lt;none&gt;</span>
@@ -331,20 +333,20 @@ onBeforeUnmount(clearTaskTimer)
       <el-table-column label="ID" width="150">
         <template #default="{ row }">{{ row.id.replace('sha256:', '').substring(0, 12) }}</template>
       </el-table-column>
-      <el-table-column label="大小" width="110">
+      <el-table-column :label="t('ui.大小')" width="110">
         <template #default="{ row }">{{ formatBytes(row.size) }}</template>
       </el-table-column>
-      <el-table-column label="创建时间" width="170">
+      <el-table-column :label="t('ui.创建时间')" width="170">
         <template #default="{ row }">{{ formatCreated(row.created) }}</template>
       </el-table-column>
-      <el-table-column prop="containers" label="容器数" width="90" />
-      <el-table-column label="操作" width="300" fixed="right">
+      <el-table-column prop="containers" :label="t('ui.容器数')" width="90" />
+      <el-table-column :label="t('ui.操作')" width="300" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="onDetail(row)">详情</el-button>
+          <el-button link type="primary" @click="onDetail(row)">{{ t('ui.详情') }}</el-button>
           <el-button link type="primary" @click="openTag(row)">Tag</el-button>
-          <el-button link type="primary" @click="openPush(row)">推送</el-button>
-          <el-button link type="primary" @click="onContainers(row)">关联容器</el-button>
-          <el-button link type="danger" @click="onRemove(row)">删除</el-button>
+          <el-button link type="primary" @click="openPush(row)">{{ t('ui.推送') }}</el-button>
+          <el-button link type="primary" @click="onContainers(row)">{{ t('ui.关联容器') }}</el-button>
+          <el-button link type="danger" @click="onRemove(row)">{{ t('ui.删除') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -360,9 +362,9 @@ onBeforeUnmount(clearTaskTimer)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="pullVisible" title="拉取镜像" width="460px">
+    <el-dialog v-model="pullVisible" :title="t('ui.拉取镜像')" width="460px">
       <el-form label-width="90px">
-        <el-form-item label="仓库地址">
+        <el-form-item :label="t('ui.仓库地址')">
           <el-input v-model="pullForm.repository" placeholder="例如 docker.m.daocloud.io/library/alpine" />
         </el-form-item>
         <el-form-item label="Tag">
@@ -370,14 +372,14 @@ onBeforeUnmount(clearTaskTimer)
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="pullVisible = false">取消</el-button>
-        <el-button type="primary" :loading="pullLoading" @click="onPull">拉取</el-button>
+        <el-button @click="pullVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="pullLoading" @click="onPull">{{ t('ui.拉取') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="tagVisible" title="添加镜像标签" width="460px">
+    <el-dialog v-model="tagVisible" :title="t('ui.镜像标签')" width="460px">
       <el-form label-width="90px">
-        <el-form-item label="目标仓库">
+        <el-form-item :label="t('ui.目标仓库')">
           <el-input v-model="tagForm.repository" placeholder="例如 dockerpilot/my-image" />
         </el-form-item>
         <el-form-item label="Tag">
@@ -385,14 +387,14 @@ onBeforeUnmount(clearTaskTimer)
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="tagVisible = false">取消</el-button>
-        <el-button type="primary" @click="onTag">确定</el-button>
+        <el-button @click="tagVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onTag">{{ t('ui.确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="pushVisible" title="推送镜像" width="460px">
+    <el-dialog v-model="pushVisible" :title="t('ui.推送镜像')" width="460px">
       <el-form label-width="90px">
-        <el-form-item label="目标仓库">
+        <el-form-item :label="t('ui.目标仓库')">
           <el-input v-model="pushForm.repository" placeholder="例如 registry.example.com/team/app" />
         </el-form-item>
         <el-form-item label="Tag">
@@ -400,22 +402,22 @@ onBeforeUnmount(clearTaskTimer)
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="pushVisible = false">取消</el-button>
-        <el-button type="primary" @click="onPush">推送</el-button>
+        <el-button @click="pushVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="onPush">{{ t('ui.推送') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="buildVisible" title="构建镜像" width="520px">
+    <el-dialog v-model="buildVisible" :title="t('ui.构建镜像')" width="520px">
       <el-form label-width="110px">
-        <el-form-item label="镜像名称">
+        <el-form-item :label="t('ui.镜像名称')">
           <el-input v-model="buildForm.tag" placeholder="例如 dockerpilot/my-app:1.0.0" />
         </el-form-item>
-        <el-form-item label="Dockerfile">
+        <el-form-item :label="t('ui.Dockerfile')">
           <el-input v-model="buildForm.dockerfile" placeholder="Dockerfile" />
         </el-form-item>
-        <el-form-item label="构建上下文">
+        <el-form-item :label="t('ui.构建上下文')">
           <el-upload :show-file-list="false" :http-request="handleBuildFile" accept=".tar">
-            <el-button>选择上下文 tar</el-button>
+            <el-button>{{ t('ui.选择上下文 tar') }}</el-button>
           </el-upload>
           <span v-if="buildFile" class="file-name">{{ buildFile.name }}</span>
         </el-form-item>
@@ -426,23 +428,23 @@ onBeforeUnmount(clearTaskTimer)
         />
       </el-form>
       <template #footer>
-        <el-button @click="buildVisible = false">取消</el-button>
-        <el-button type="primary" :loading="building" @click="onBuild">开始构建</el-button>
+        <el-button @click="buildVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="building" @click="onBuild">{{ t('ui.开始构建') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" title="镜像详情" size="45%">
+    <el-drawer v-model="detailVisible" :title="t('ui.镜像详情')" size="45%">
       <template v-if="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
-          <el-descriptions-item label="标签">{{ detail.repoTags?.join(' | ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="摘要">{{ detail.repoDigests?.join(' | ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="大小">{{ formatBytes(detail.size) }}</el-descriptions-item>
-          <el-descriptions-item label="创建时间">{{ detail.created || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="操作系统">{{ detail.os || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="作者">{{ detail.author || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="启动命令">{{ detail.cmd?.join(' ') || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="环境变量">
+          <el-descriptions-item :label="t('ui.标签')">{{ detail.repoTags?.join(' | ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.摘要')">{{ detail.repoDigests?.join(' | ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.大小')">{{ formatBytes(detail.size) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.创建时间')">{{ detail.created || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.操作系统')">{{ detail.os || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.作者')">{{ detail.author || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.启动命令')">{{ detail.cmd?.join(' ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.环境变量')">
             <div v-for="e in detail.env" :key="e" class="env-line">{{ e }}</div>
             <span v-if="!detail.env || detail.env.length === 0">-</span>
           </el-descriptions-item>
@@ -450,12 +452,12 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-drawer>
 
-    <el-dialog v-model="containersVisible" title="关联容器" width="500px">
-      <el-empty v-if="containerNames.length === 0" description="暂无容器使用该镜像" />
+    <el-dialog v-model="containersVisible" :title="t('ui.关联容器')" width="500px">
+      <el-empty v-if="containerNames.length === 0" :description="t('ui.暂无容器使用该镜像')" />
       <el-tag v-for="name in containerNames" :key="name" class="container-tag">{{ name }}</el-tag>
     </el-dialog>
 
-    <el-dialog v-model="taskVisible" title="任务进度" width="560px" @closed="onTaskClosed">
+    <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
           <el-tag :type="statusTag[currentTask.status] || 'info'">{{ currentTask.status }}</el-tag>
@@ -474,9 +476,9 @@ onBeforeUnmount(clearTaskTimer)
           type="primary"
           @click="onDownload"
         >
-          下载导出文件
+          {{ t('ui.下载导出文件') }}
         </el-button>
-        <el-button @click="taskVisible = false">关闭</el-button>
+        <el-button @click="taskVisible = false">{{ t('ui.关闭') }}</el-button>
       </template>
     </el-dialog>
   </div>

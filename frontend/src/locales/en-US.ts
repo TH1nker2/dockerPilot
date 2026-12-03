@@ -109,6 +109,77 @@ export default {
     '进度': 'Progress',
     '创建时间': 'Created At',
     '输出': 'Output',
-    '下载': 'Download'
+    '下载': 'Download',
+    '按名称 / ID / 镜像搜索': 'Search by name / ID / image',
+    '已退出': 'Exited',
+    '已创建': 'Created',
+    '已暂停': 'Paused',
+    '重启中': 'Restarting',
+    '创建容器': 'Create Container',
+    '名称': 'Name',
+    '端口': 'Ports',
+    'Compose 项目': 'Compose Project',
+    '详情': 'Details',
+    '日志': 'Logs',
+    '终端': 'Terminal',
+    '启动': 'Start',
+    '停止': 'Stop',
+    '重启': 'Restart',
+    '重命名': 'Rename',
+    '暂停': 'Pause',
+    '恢复': 'Resume',
+    '删除': 'Delete',
+    '容器名称': 'Container Name',
+    'Entrypoint': 'Entrypoint',
+    '启动命令': 'Command',
+    '环境变量': 'Environment',
+    '端口映射': 'Port Mappings',
+    '挂载': 'Volumes',
+    '重启策略': 'Restart Policy',
+    '特权模式': 'Privileged',
+    'DNS': 'DNS',
+    'CPU 限制': 'CPU Limit',
+    '内存限制（MB）': 'Memory Limit (MB)',
+    '容器详情': 'Container Details',
+    '克隆 / 重建': 'Clone / Recreate',
+    '命令': 'Command',
+    '容器日志': 'Container Logs',
+    '关键词过滤': 'Keyword Filter',
+    '下载日志': 'Download Logs',
+    '关闭': 'Close',
+    '暂无日志输出': 'No log output',
+    '重命名容器': 'Rename Container',
+    '新名称': 'New Name',
+    '容器终端': 'Container Terminal',
+    '不自动重启': 'No',
+    '总是重启': 'Always',
+    '除非手动停止': 'Unless Stopped',
+    '失败时重启': 'On Failure'
+    ,'按镜像 ID / 标签搜索': 'Search by image ID / tag'
+    ,'容器数': 'Containers'
+    ,'拉取镜像': 'Pull Image'
+    ,'构建镜像': 'Build Image'
+    ,'导入镜像': 'Import Image'
+    ,'导出所选': 'Export Selected'
+    ,'大小': 'Size'
+    ,'关联容器': 'Containers Using'
+    ,'仓库地址': 'Repository'
+    ,'目标仓库': 'Target Repository'
+    ,'拉取': 'Pull'
+    ,'推送镜像': 'Push Image'
+    ,'推送': 'Push'
+    ,'镜像名称': 'Image Name'
+    ,'Dockerfile': 'Dockerfile'
+    ,'构建上下文': 'Build Context'
+    ,'选择上下文 tar': 'Select Context TAR'
+    ,'开始构建': 'Start Build'
+    ,'镜像详情': 'Image Details'
+    ,'标签': 'Tags'
+    ,'摘要': 'Digest'
+    ,'作者': 'Author'
+    ,'暂无容器使用该镜像': 'No containers use this image'
+    ,'任务进度': 'Task Progress'
+    ,'下载导出文件': 'Download Export'
+    ,'确定': 'OK'
   }
 }
