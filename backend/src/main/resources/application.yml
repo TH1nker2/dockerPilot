@@ -26,6 +26,10 @@ mybatis-plus:
 
 dockerpilot:
   data-dir: ${DOCKERPILOT_DATA_DIR:./data}
+  self:
+    container-id: ${DOCKERPILOT_SELF_CONTAINER_ID:}
+    container-name: ${DOCKERPILOT_SELF_CONTAINER_NAME:}
+    compose-project: ${DOCKERPILOT_SELF_COMPOSE_PROJECT:}
   docker:
     host: ${DOCKER_HOST:unix:///var/run/docker.sock}
   jwt:

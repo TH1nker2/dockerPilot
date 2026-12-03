@@ -1,5 +1,6 @@
 package com.dockerpilot.docker.compose;
 
+import com.dockerpilot.audit.AuditService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dockerpilot.common.BusinessException;
 import com.dockerpilot.common.ErrorCode;
@@ -14,6 +15,7 @@ import com.dockerpilot.docker.compose.mapper.ComposeProjectMapper;
 import com.dockerpilot.docker.compose.mapper.ComposeVersionMapper;
 import com.dockerpilot.docker.container.ContainerListItem;
 import com.dockerpilot.docker.container.ContainerService;
+import com.dockerpilot.security.SelfContainerGuard;
 import com.dockerpilot.task.TaskService;
 import com.dockerpilot.task.entity.SysTask;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,17 +49,23 @@ public class ComposeService {
     private final ComposeVersionMapper versionMapper;
     private final TaskService taskService;
     private final ContainerService containerService;
+    private final AuditService auditService;
+    private final SelfContainerGuard selfGuard;
     private final Path composeRoot;
 
     public ComposeService(ComposeProjectMapper projectMapper,
                           ComposeVersionMapper versionMapper,
                           TaskService taskService,
                           ContainerService containerService,
+                          AuditService auditService,
+                          SelfContainerGuard selfGuard,
                           @Value("${dockerpilot.data-dir}") String dataDir) {
         this.projectMapper = projectMapper;
         this.versionMapper = versionMapper;
         this.taskService = taskService;
         this.containerService = containerService;
+        this.auditService = auditService;
+        this.selfGuard = selfGuard;
         this.composeRoot = Path.of(dataDir, "compose").toAbsolutePath().normalize();
     }
 
@@ -89,6 +97,11 @@ public class ComposeService {
     }
 
     public ComposeProject create(ComposeProjectRequest request) {
+        String target = request.getName() == null ? "" : request.getName().trim().toLowerCase();
+        return auditService.audit("compose", "create", target, "name=" + request.getName(), () -> doCreate(request));
+    }
+
+    private ComposeProject doCreate(ComposeProjectRequest request) {
         String name = normalizeName(request.getName());
         Long exists = projectMapper.selectCount(
                 new LambdaQueryWrapper<ComposeProject>().eq(ComposeProject::getProjectName, name));
@@ -129,6 +142,11 @@ public class ComposeService {
     }
 
     public ComposeProject update(Long id, ComposeProjectRequest request) {
+        return auditService.audit("compose", "update", "id=" + id,
+                "name=" + request.getName(), () -> doUpdate(id, request));
+    }
+
+    private ComposeProject doUpdate(Long id, ComposeProjectRequest request) {
         ComposeProject project = getProject(id);
         try {
             Path composeFile = safeComposeFile(project);
@@ -165,80 +183,97 @@ public class ComposeService {
 
     public SysTask up(Long id) {
         ComposeProject project = getProject(id);
-        SysTask task = taskService.create("COMPOSE_UP", "部署项目: " + project.getProjectName(), "{}");
-        taskService.runAsync(task.getId(), context -> {
-            context.progress(10, "开始执行 compose up");
-            ProcessResult result = runCompose(project, List.of("up", "-d"), 300);
-            if (result.exitCode != 0) {
-                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
-            }
-            context.progress(90, truncate(result.output));
-            project.setLastDeployedAt(now());
-            project.setUpdatedAt(now());
-            projectMapper.updateById(project);
+        return auditService.audit("compose", "up", project.getProjectName(), "id=" + id, () -> {
+            selfGuard.assertNotSelfCompose(project.getProjectName());
+            SysTask task = taskService.create("COMPOSE_UP", "部署项目: " + project.getProjectName(), "{}");
+            taskService.runAsync(task.getId(), context -> {
+                context.progress(10, "开始执行 compose up");
+                ProcessResult result = runCompose(project, List.of("up", "-d"), 300);
+                if (result.exitCode != 0) {
+                    throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
+                }
+                context.progress(90, truncate(result.output));
+                project.setLastDeployedAt(now());
+                project.setUpdatedAt(now());
+                projectMapper.updateById(project);
+            });
+            return task;
         });
-        return task;
     }
 
     public void stop(Long id) {
         ComposeProject project = getProject(id);
-        ProcessResult result = runCompose(project, List.of("stop"), 120);
-        if (result.exitCode != 0) {
-            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
-        }
+        auditService.auditVoid("compose", "stop", project.getProjectName(), "id=" + id, () -> {
+            selfGuard.assertNotSelfCompose(project.getProjectName());
+            ProcessResult result = runCompose(project, List.of("stop"), 120);
+            if (result.exitCode != 0) {
+                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
+            }
+        });
     }
 
     public void restart(Long id) {
         ComposeProject project = getProject(id);
-        ProcessResult result = runCompose(project, List.of("restart"), 180);
-        if (result.exitCode != 0) {
-            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
-        }
+        auditService.auditVoid("compose", "restart", project.getProjectName(), "id=" + id, () -> {
+            selfGuard.assertNotSelfCompose(project.getProjectName());
+            ProcessResult result = runCompose(project, List.of("restart"), 180);
+            if (result.exitCode != 0) {
+                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
+            }
+        });
     }
 
     public SysTask down(Long id, boolean removeVolumes) {
         ComposeProject project = getProject(id);
-        SysTask task = taskService.create("COMPOSE_DOWN", "停止并删除项目: " + project.getProjectName(), "{}");
-        taskService.runAsync(task.getId(), context -> {
-            List<String> args = new ArrayList<>(List.of("down", "--remove-orphans"));
-            if (removeVolumes) {
-                args.add("-v");
-            }
-            context.progress(10, "开始执行 compose down");
-            ProcessResult result = runCompose(project, args, 180);
-            if (result.exitCode != 0) {
-                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
-            }
-            context.progress(90, truncate(result.output));
+        return auditService.audit("compose", "down", project.getProjectName(),
+                "id=" + id + ",removeVolumes=" + removeVolumes, () -> {
+            selfGuard.assertNotSelfCompose(project.getProjectName());
+            SysTask task = taskService.create("COMPOSE_DOWN", "停止并删除项目: " + project.getProjectName(), "{}");
+            taskService.runAsync(task.getId(), context -> {
+                List<String> args = new ArrayList<>(List.of("down", "--remove-orphans"));
+                if (removeVolumes) {
+                    args.add("-v");
+                }
+                context.progress(10, "开始执行 compose down");
+                ProcessResult result = runCompose(project, args, 180);
+                if (result.exitCode != 0) {
+                    throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
+                }
+                context.progress(90, truncate(result.output));
+            });
+            return task;
         });
-        return task;
     }
 
     public void delete(Long id, boolean removeVolumes, boolean deleteFiles) {
         ComposeProject project = getProject(id);
-        List<String> args = new ArrayList<>(List.of("down", "--remove-orphans"));
-        if (removeVolumes) {
-            args.add("-v");
-        }
-        ProcessResult result = runCompose(project, args, 180);
-        if (result.exitCode != 0) {
-            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
-        }
-        if (deleteFiles) {
-            Path projectDir = Path.of(project.getProjectDir()).toAbsolutePath().normalize();
-            ensureWithin(projectDir);
-            if (!projectDir.equals(composeRoot)) {
-                try {
-                    deleteDirectory(projectDir);
-                } catch (IOException ex) {
-                    throw new BusinessException(ErrorCode.INTERNAL_ERROR,
-                            "删除项目文件失败: " + ex.getMessage());
+        auditService.auditVoid("compose", "delete", project.getProjectName(),
+                "removeVolumes=" + removeVolumes + ",deleteFiles=" + deleteFiles, () -> {
+            selfGuard.assertNotSelfCompose(project.getProjectName());
+            List<String> args = new ArrayList<>(List.of("down", "--remove-orphans"));
+            if (removeVolumes) {
+                args.add("-v");
+            }
+            ProcessResult result = runCompose(project, args, 180);
+            if (result.exitCode != 0) {
+                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, truncate(result.output));
+            }
+            if (deleteFiles) {
+                Path projectDir = Path.of(project.getProjectDir()).toAbsolutePath().normalize();
+                ensureWithin(projectDir);
+                if (!projectDir.equals(composeRoot)) {
+                    try {
+                        deleteDirectory(projectDir);
+                    } catch (IOException ex) {
+                        throw new BusinessException(ErrorCode.INTERNAL_ERROR,
+                                "删除项目文件失败: " + ex.getMessage());
+                    }
                 }
             }
-        }
-        versionMapper.delete(new LambdaQueryWrapper<ComposeVersion>()
-                .eq(ComposeVersion::getProjectId, id));
-        projectMapper.deleteById(id);
+            versionMapper.delete(new LambdaQueryWrapper<ComposeVersion>()
+                    .eq(ComposeVersion::getProjectId, id));
+            projectMapper.deleteById(id);
+        });
     }
 
     public String logs(Long id, int tail) {

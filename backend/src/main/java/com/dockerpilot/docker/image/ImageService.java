@@ -1,5 +1,6 @@
 package com.dockerpilot.docker.image;
 
+import com.dockerpilot.audit.AuditService;
 import com.dockerpilot.common.BusinessException;
 import com.dockerpilot.common.ErrorCode;
 import com.dockerpilot.common.PageResult;
@@ -40,16 +41,19 @@ public class ImageService {
     private final DockerClientFactory clientFactory;
     private final TaskService taskService;
     private final ContainerService containerService;
+    private final AuditService auditService;
     private final Path exportsDir;
     private final Path tempDir;
 
     public ImageService(DockerClientFactory clientFactory,
                         TaskService taskService,
                         ContainerService containerService,
+                        AuditService auditService,
                         @Value("${dockerpilot.data-dir}") String dataDir) {
         this.clientFactory = clientFactory;
         this.taskService = taskService;
         this.containerService = containerService;
+        this.auditService = auditService;
         this.exportsDir = Path.of(dataDir, "exports").toAbsolutePath().normalize();
         this.tempDir = Path.of(dataDir, "temp").toAbsolutePath().normalize();
     }
@@ -105,35 +109,39 @@ public class ImageService {
 
     public void pull(String repository, String tag) {
         String useTag = isBlank(tag) ? "latest" : tag;
-        runVoid(() -> clientFactory.getClient()
-                .pullImageCmd(repository)
-                .withTag(useTag)
-                .start()
-                .awaitCompletion());
+        auditService.auditVoid("image", "pull", repository + ":" + useTag, null,
+                () -> runVoid(() -> clientFactory.getClient()
+                        .pullImageCmd(repository)
+                        .withTag(useTag)
+                        .start()
+                        .awaitCompletion()));
     }
 
     public void tag(String imageId, String repository, String tag) {
         String useTag = isBlank(tag) ? "latest" : tag;
-        runVoid(() -> clientFactory.getClient()
-                .tagImageCmd(imageId, repository, useTag)
-                .withForce(true)
-                .exec());
+        auditService.auditVoid("image", "tag", imageId, "repository=" + repository + ",tag=" + useTag,
+                () -> runVoid(() -> clientFactory.getClient()
+                        .tagImageCmd(imageId, repository, useTag)
+                        .withForce(true)
+                        .exec()));
     }
 
     public void push(String repository, String tag) {
         String useTag = isBlank(tag) ? "latest" : tag;
-        runVoid(() -> clientFactory.getClient()
-                .pushImageCmd(repository)
-                .withTag(useTag)
-                .start()
-                .awaitCompletion());
+        auditService.auditVoid("image", "push", repository + ":" + useTag, null,
+                () -> runVoid(() -> clientFactory.getClient()
+                        .pushImageCmd(repository)
+                        .withTag(useTag)
+                        .start()
+                        .awaitCompletion()));
     }
 
     public void remove(String id, boolean force) {
-        runVoid(() -> clientFactory.getClient()
-                .removeImageCmd(id)
-                .withForce(force)
-                .exec());
+        auditService.auditVoid("image", "remove", id, "force=" + force,
+                () -> runVoid(() -> clientFactory.getClient()
+                        .removeImageCmd(id)
+                        .withForce(force)
+                        .exec()));
     }
 
     public List<ContainerListItem> containersUsing(String imageId) {
@@ -147,6 +155,7 @@ public class ImageService {
         validateTar(file);
         String filename = file.getOriginalFilename() == null ? "image.tar" : file.getOriginalFilename();
         SysTask task = taskService.create("IMAGE_IMPORT", "导入镜像: " + filename, filename);
+        auditService.record("image", "import", filename, "taskId=" + task.getId(), "ACCEPTED", null, 0);
         Path target = tempDir.resolve("import-" + task.getId() + ".tar");
         file.transferTo(target);
         taskService.runAsync(task.getId(), context -> {
@@ -179,6 +188,8 @@ public class ImageService {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "请选择要导出的镜像");
         }
         SysTask task = taskService.create("IMAGE_EXPORT", "导出镜像 (" + images.size() + ")", String.join(",", images));
+        auditService.record("image", "export", String.join(",", images),
+                "taskId=" + task.getId(), "ACCEPTED", null, 0);
         long estimatedSize = estimateSize(images);
         taskService.runAsync(task.getId(), context -> {
             SaveImagesCmd command = clientFactory.getClient().saveImagesCmd();

@@ -23,7 +23,7 @@ const router = createRouter({
         { path: 'volumes', component: () => import('../views/Placeholder.vue') },
         { path: 'monitor', component: () => import('../views/Placeholder.vue') },
         { path: 'tasks', component: () => import('../views/TaskList.vue') },
-        { path: 'logs', component: () => import('../views/Placeholder.vue') },
+        { path: 'logs', component: () => import('../views/AuditLog.vue') },
         { path: 'settings', component: () => import('../views/Placeholder.vue') }
       ]
     }

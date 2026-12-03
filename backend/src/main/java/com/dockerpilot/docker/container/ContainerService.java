@@ -3,7 +3,9 @@ package com.dockerpilot.docker.container;
 import com.dockerpilot.common.BusinessException;
 import com.dockerpilot.common.ErrorCode;
 import com.dockerpilot.common.PageResult;
+import com.dockerpilot.audit.AuditService;
 import com.dockerpilot.docker.DockerClientFactory;
+import com.dockerpilot.security.SelfContainerGuard;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.CreateContainerResponse;
@@ -35,11 +37,17 @@ public class ContainerService {
 
     private final DockerClientFactory clientFactory;
     private final Executor taskExecutor;
+    private final AuditService auditService;
+    private final SelfContainerGuard selfGuard;
 
     public ContainerService(DockerClientFactory clientFactory,
-                            @Qualifier("taskExecutor") Executor taskExecutor) {
+                            @Qualifier("taskExecutor") Executor taskExecutor,
+                            AuditService auditService,
+                            SelfContainerGuard selfGuard) {
         this.clientFactory = clientFactory;
         this.taskExecutor = taskExecutor;
+        this.auditService = auditService;
+        this.selfGuard = selfGuard;
     }
 
     public PageResult<ContainerListItem> list(String search, String status, int page, int pageSize) {
@@ -149,6 +157,11 @@ public class ContainerService {
     }
 
     public String create(ContainerCreateRequest req) {
+        String target = req.getName() == null || req.getName().isBlank() ? req.getImage() : req.getName();
+        return auditService.audit("container", "create", target, "image=" + req.getImage(), () -> doCreate(req));
+    }
+
+    private String doCreate(ContainerCreateRequest req) {
         DockerClient client = clientFactory.getClient();
         com.github.dockerjava.api.command.CreateContainerCmd cmd = client.createContainerCmd(req.getImage());
         if (req.getName() != null && !req.getName().isBlank()) {
@@ -197,35 +210,57 @@ public class ContainerService {
     }
 
     public void start(String id) {
-        run(() -> clientFactory.getClient().startContainerCmd(id).exec());
+        auditService.auditVoid("container", "start", id, null,
+                () -> run(() -> clientFactory.getClient().startContainerCmd(id).exec()));
     }
 
     public void stop(String id) {
-        run(() -> clientFactory.getClient().stopContainerCmd(id).withTimeout(10).exec());
+        auditService.auditVoid("container", "stop", id, null, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().stopContainerCmd(id).withTimeout(10).exec());
+        });
     }
 
     public void restart(String id) {
-        run(() -> clientFactory.getClient().restartContainerCmd(id).exec());
+        auditService.auditVoid("container", "restart", id, null, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().restartContainerCmd(id).exec());
+        });
     }
 
     public void pause(String id) {
-        run(() -> clientFactory.getClient().pauseContainerCmd(id).exec());
+        auditService.auditVoid("container", "pause", id, null, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().pauseContainerCmd(id).exec());
+        });
     }
 
     public void unpause(String id) {
-        run(() -> clientFactory.getClient().unpauseContainerCmd(id).exec());
+        auditService.auditVoid("container", "resume", id, null, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().unpauseContainerCmd(id).exec());
+        });
     }
 
     public void kill(String id) {
-        run(() -> clientFactory.getClient().killContainerCmd(id).exec());
+        auditService.auditVoid("container", "kill", id, null, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().killContainerCmd(id).exec());
+        });
     }
 
     public void remove(String id, boolean force) {
-        run(() -> clientFactory.getClient().removeContainerCmd(id).withForce(force).withRemoveVolumes(false).exec());
+        auditService.auditVoid("container", "remove", id, "force=" + force, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().removeContainerCmd(id).withForce(force).withRemoveVolumes(false).exec());
+        });
     }
 
     public void rename(String id, String newName) {
-        run(() -> clientFactory.getClient().renameContainerCmd(id).withName(newName).exec());
+        auditService.auditVoid("container", "rename", id, "newName=" + newName, () -> {
+            selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().renameContainerCmd(id).withName(newName).exec());
+        });
     }
 
     public SseEmitter streamLogs(String id, Integer tail, boolean timestamps) {
