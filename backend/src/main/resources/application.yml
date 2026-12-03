@@ -1,0 +1,34 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: docker-pilot
+  datasource:
+    url: jdbc:sqlite:${dockerpilot.data-dir}/docker-pilot.db
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      connection-init-sql: PRAGMA foreign_keys=ON
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jackson:
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+dockerpilot:
+  data-dir: ${DOCKERPILOT_DATA_DIR:./data}
+  docker:
+    host: ${DOCKER_HOST:unix:///var/run/docker.sock}
+  jwt:
+    secret: ${JWT_SECRET:dockerpilot-dev-secret-please-change-in-prod-0123456789}
+    expiration-minutes: 120
+  security:
+    admin-username: ${ADMIN_USERNAME:admin}
+    admin-password: ${ADMIN_PASSWORD:admin123}
+    login-max-fail: 5
+    lock-minutes: 10
