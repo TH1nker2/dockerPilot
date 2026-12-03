@@ -5,8 +5,11 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   createProject,
   deleteProject,
+  importDirectory,
+  listExternalProjects,
   listProjects,
-  type ComposeProject
+  type ComposeProject,
+  type ExternalProject
 } from '../api/compose'
 
 const router = useRouter()
@@ -28,7 +31,9 @@ const createForm = ref({
 
 const importVisible = ref(false)
 const importing = ref(false)
-const importForm = ref({ name: '', description: '', yaml: '' })
+const importForm = ref({ name: '', description: '', yaml: '', dir: '' })
+const externalVisible = ref(false)
+const externalProjects = ref<ExternalProject[]>([])
 
 const deleteVisible = ref(false)
 const deleteTarget = ref<ComposeProject | null>(null)
@@ -68,8 +73,29 @@ function openCreate() {
 }
 
 function openImport() {
-  importForm.value = { name: '', description: '', yaml: '' }
+  importForm.value = { name: '', description: '', yaml: '', dir: '' }
   importVisible.value = true
+}
+
+async function openExternal() {
+  externalProjects.value = await listExternalProjects()
+  externalVisible.value = true
+}
+
+async function onImportDir() {
+  if (!importForm.value.name.trim() || !importForm.value.dir?.trim()) {
+    ElMessage.warning('请填写项目名称和目录名')
+    return
+  }
+  importing.value = true
+  try {
+    const project = await importDirectory(importForm.value.name.trim(), importForm.value.dir.trim())
+    ElMessage.success('目录导入成功')
+    importVisible.value = false
+    router.push(`/compose/${project.id}`)
+  } finally {
+    importing.value = false
+  }
 }
 
 async function handleImportFile(options: any) {
@@ -185,6 +211,7 @@ onMounted(load)
       <el-button @click="load">刷新</el-button>
       <el-button type="primary" plain @click="openCreate">创建项目</el-button>
       <el-button type="primary" plain @click="openImport">导入项目</el-button>
+      <el-button type="primary" plain @click="openExternal">外部项目</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
@@ -258,11 +285,29 @@ onMounted(load)
         <el-form-item label="YAML 内容">
           <el-input v-model="importForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
         </el-form-item>
+        <el-form-item label="从目录导入">
+          <el-input v-model="importForm.dir" placeholder="data/compose 下的目录名" />
+          <el-button class="dir-button" @click="onImportDir">从目录导入</el-button>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="importVisible = false">取消</el-button>
         <el-button type="primary" :loading="importing" @click="onImport">导入</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog v-model="externalVisible" title="外部 Compose 项目" width="720px">
+      <el-alert
+        type="info"
+        :closable="false"
+        title="外部项目由 Docker CLI 创建，DockerPilot 无法确认其源文件位置，仅作只读展示。"
+      />
+      <el-table :data="externalProjects" border size="small" style="margin-top: 12px">
+        <el-table-column prop="name" label="项目名称" min-width="180" />
+        <el-table-column prop="workingDir" label="工作目录" min-width="300" show-overflow-tooltip />
+        <el-table-column prop="containerCount" label="容器数" width="90" />
+      </el-table>
+      <el-empty v-if="externalProjects.length === 0" description="未识别到外部项目" />
     </el-dialog>
 
     <el-dialog v-model="deleteVisible" title="删除 Compose 项目" width="480px">
@@ -298,5 +343,8 @@ onMounted(load)
 .delete-option {
   display: block;
   margin-top: 14px;
+}
+.dir-button {
+  margin-left: 10px;
 }
 </style>

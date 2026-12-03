@@ -45,6 +45,12 @@ export interface ComposeVersion {
   createdAt: string
 }
 
+export interface ExternalProject {
+  name: string
+  workingDir?: string
+  containerCount: number
+}
+
 export interface ComposeProjectPayload {
   name: string
   description?: string
@@ -59,6 +65,14 @@ export function listProjects(params: {
   pageSize?: number
 }): Promise<PageResult<ComposeProject>> {
   return request.get('/compose/projects', { params })
+}
+
+export function listExternalProjects(): Promise<ExternalProject[]> {
+  return request.get('/compose/projects/external')
+}
+
+export function importDirectory(name: string, dir: string): Promise<ComposeProject> {
+  return request.post('/compose/projects/import-dir', null, { params: { name, dir } })
 }
 
 export function createProject(payload: ComposeProjectPayload): Promise<ComposeProject> {

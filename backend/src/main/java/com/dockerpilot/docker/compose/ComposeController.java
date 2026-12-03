@@ -8,6 +8,7 @@ import com.dockerpilot.docker.compose.dto.ComposeValidateResult;
 import com.dockerpilot.docker.compose.dto.ComposeVersionSummary;
 import com.dockerpilot.docker.compose.entity.ComposeProject;
 import com.dockerpilot.docker.compose.entity.ComposeVersion;
+import com.dockerpilot.docker.compose.ComposeService.ExternalProject;
 import com.dockerpilot.docker.container.ContainerListItem;
 import com.dockerpilot.task.entity.SysTask;
 import jakarta.validation.Valid;
@@ -38,6 +39,17 @@ public class ComposeController {
                                                         @RequestParam(defaultValue = "1") int page,
                                                         @RequestParam(defaultValue = "20") int pageSize) {
         return ApiResponse.ok(composeService.list(search, page, pageSize));
+    }
+
+    @GetMapping("/external")
+    public ApiResponse<List<ExternalProject>> external() {
+        return ApiResponse.ok(composeService.externalProjects());
+    }
+
+    @PostMapping("/import-dir")
+    public ApiResponse<ComposeProject> importDirectory(@RequestParam String name,
+                                                       @RequestParam String dir) {
+        return ApiResponse.ok(composeService.importDirectory(name, dir));
     }
 
     @PostMapping

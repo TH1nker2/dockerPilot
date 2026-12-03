@@ -1,6 +1,7 @@
 package com.dockerpilot.docker.compose;
 
 import com.dockerpilot.audit.AuditService;
+import com.dockerpilot.docker.DockerClientFactory;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dockerpilot.common.BusinessException;
 import com.dockerpilot.common.ErrorCode;
@@ -49,6 +50,7 @@ public class ComposeService {
     private final ComposeVersionMapper versionMapper;
     private final TaskService taskService;
     private final ContainerService containerService;
+    private final DockerClientFactory clientFactory;
     private final AuditService auditService;
     private final SelfContainerGuard selfGuard;
     private final Path composeRoot;
@@ -57,6 +59,7 @@ public class ComposeService {
                           ComposeVersionMapper versionMapper,
                           TaskService taskService,
                           ContainerService containerService,
+                          DockerClientFactory clientFactory,
                           AuditService auditService,
                           SelfContainerGuard selfGuard,
                           @Value("${dockerpilot.data-dir}") String dataDir) {
@@ -64,6 +67,7 @@ public class ComposeService {
         this.versionMapper = versionMapper;
         this.taskService = taskService;
         this.containerService = containerService;
+        this.clientFactory = clientFactory;
         this.auditService = auditService;
         this.selfGuard = selfGuard;
         this.composeRoot = Path.of(dataDir, "compose").toAbsolutePath().normalize();
@@ -310,6 +314,63 @@ public class ComposeService {
         return summaries;
     }
 
+    public List<ExternalProject> externalProjects() {
+        var known = projectMapper.selectList(null).stream()
+                .map(ComposeProject::getProjectName).collect(java.util.stream.Collectors.toSet());
+        Map<String, ExternalProject> result = new java.util.LinkedHashMap<>();
+        for (com.github.dockerjava.api.model.Container container
+                : clientFactory.getClient().listContainersCmd().withShowAll(true).exec()) {
+            if (container.getLabels() == null) {
+                continue;
+            }
+            String name = container.getLabels().get("com.docker.compose.project");
+            if (name == null || known.contains(name)) {
+                continue;
+            }
+            String dir = container.getLabels().get("com.docker.compose.project.working_dir");
+            ExternalProject existing = result.get(name);
+            result.put(name, new ExternalProject(name,
+                    dir != null ? dir : (existing == null ? null : existing.workingDir()),
+                    (existing == null ? 0 : existing.containerCount()) + 1));
+        }
+        return new java.util.ArrayList<>(result.values());
+    }
+
+    public ComposeProject importDirectory(String name, String directory) {
+        String projectName = normalizeName(name);
+        Long exists = projectMapper.selectCount(new LambdaQueryWrapper<ComposeProject>()
+                .eq(ComposeProject::getProjectName, projectName));
+        if (exists != null && exists > 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "项目名称已存在");
+        }
+        Path dir = safeProjectDir(directory);
+        Path composeFile = dir.resolve("compose.yaml");
+        if (!Files.exists(composeFile)) {
+            composeFile = dir.resolve("docker-compose.yml");
+        }
+        if (!Files.exists(composeFile)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "目录中未找到 compose.yaml 或 docker-compose.yml");
+        }
+        try {
+            String yaml = Files.readString(composeFile, StandardCharsets.UTF_8);
+            String now = now();
+            ComposeProject project = new ComposeProject();
+            project.setProjectName(projectName);
+            project.setDescription("从目录导入");
+            project.setProjectDir(dir.toString());
+            project.setComposeFilePath(composeFile.toString());
+            project.setSource("IMPORTED");
+            project.setServiceCount(countServices(yaml));
+            project.setCreatedAt(now);
+            project.setUpdatedAt(now);
+            projectMapper.insert(project);
+            insertVersion(project.getId(), yaml, "从目录导入");
+            return project;
+        } catch (IOException ex) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "导入目录失败: " + ex.getMessage());
+        }
+    }
+
     public ComposeVersion getVersion(Long id, Integer versionNo) {
         ComposeVersion version = versionMapper.selectOne(
                 new LambdaQueryWrapper<ComposeVersion>()
@@ -527,5 +588,8 @@ public class ComposeService {
     }
 
     private record ProcessResult(int exitCode, String output) {
+    }
+
+    public record ExternalProject(String name, String workingDir, int containerCount) {
     }
 }
