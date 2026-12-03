@@ -1,0 +1,339 @@
+package com.dockerpilot.docker.container;
+
+import com.dockerpilot.common.BusinessException;
+import com.dockerpilot.common.ErrorCode;
+import com.dockerpilot.common.PageResult;
+import com.dockerpilot.docker.DockerClientFactory;
+import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.async.ResultCallback;
+import com.github.dockerjava.api.command.CreateContainerResponse;
+import com.github.dockerjava.api.command.InspectContainerResponse;
+import com.github.dockerjava.api.command.LogContainerCmd;
+import com.github.dockerjava.api.exception.DockerException;
+import com.github.dockerjava.api.exception.NotFoundException;
+import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.Container;
+import com.github.dockerjava.api.model.ContainerPort;
+import com.github.dockerjava.api.model.ExposedPort;
+import com.github.dockerjava.api.model.Frame;
+import com.github.dockerjava.api.model.HostConfig;
+import com.github.dockerjava.api.model.InternetProtocol;
+import com.github.dockerjava.api.model.Ports;
+import com.github.dockerjava.api.model.RestartPolicy;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Executor;
+
+@Service
+public class ContainerService {
+
+    private final DockerClientFactory clientFactory;
+    private final Executor taskExecutor;
+
+    public ContainerService(DockerClientFactory clientFactory,
+                            @Qualifier("taskExecutor") Executor taskExecutor) {
+        this.clientFactory = clientFactory;
+        this.taskExecutor = taskExecutor;
+    }
+
+    public PageResult<ContainerListItem> list(String search, String status, int page, int pageSize) {
+        DockerClient client = clientFactory.getClient();
+        List<Container> containers = run(() -> client.listContainersCmd().withShowAll(true).exec());
+        List<ContainerListItem> items = new ArrayList<>();
+        for (Container c : containers) {
+            String name = first(c.getNames());
+            name = name.startsWith("/") ? name.substring(1) : name;
+            if (status != null && !status.isBlank() && !"all".equalsIgnoreCase(status)
+                    && !status.equalsIgnoreCase(c.getState())) {
+                continue;
+            }
+            if (search != null && !search.isBlank()) {
+                String s = search.toLowerCase();
+                boolean hit = contains(c.getId(), s) || contains(name, s) || contains(c.getImage(), s);
+                if (!hit) {
+                    continue;
+                }
+            }
+            ContainerListItem item = new ContainerListItem();
+            item.setId(c.getId());
+            item.setName(name);
+            item.setImage(c.getImage());
+            item.setState(c.getState());
+            item.setStatus(c.getStatus());
+            item.setCreated(c.getCreated());
+            item.setPorts(portsToString(c.getPorts()));
+            item.setComposeProject(c.getLabels() == null ? null : c.getLabels().get("com.docker.compose.project"));
+            items.add(item);
+        }
+        int total = items.size();
+        int safePage = Math.max(page, 1);
+        int safePageSize = Math.min(Math.max(pageSize, 1), 200);
+        int from = Math.min((safePage - 1) * safePageSize, total);
+        int to = Math.min(from + safePageSize, total);
+        return new PageResult<>(items.subList(from, to), total, safePage, safePageSize);
+    }
+
+    public ContainerDetail inspect(String id) {
+        InspectContainerResponse r = run(() -> clientFactory.getClient().inspectContainerCmd(id).exec());
+        ContainerDetail d = new ContainerDetail();
+        d.setId(r.getId());
+        d.setName(stripSlash(r.getName()));
+        d.setImage(r.getConfig() != null ? r.getConfig().getImage() : null);
+        d.setImageId(r.getImageId());
+        d.setState(r.getState() != null ? r.getState().getStatus() : null);
+        d.setRunning(r.getState() != null ? r.getState().getRunning() : null);
+        d.setCreated(r.getCreated());
+        if (r.getConfig() != null) {
+            d.setEnv(r.getConfig().getEnv() == null ? List.of() : Arrays.asList(r.getConfig().getEnv()));
+            d.setCmd(r.getConfig().getCmd() == null ? List.of() : Arrays.asList(r.getConfig().getCmd()));
+            d.setEntrypoint(r.getConfig().getEntrypoint() == null ? List.of() : Arrays.asList(r.getConfig().getEntrypoint()));
+        }
+        HostConfig hc = r.getHostConfig();
+        if (hc != null) {
+            d.setPorts(portBindingsToString(hc.getPortBindings()));
+            d.setBinds(hc.getBinds() == null ? List.of() : Arrays.stream(hc.getBinds()).map(Bind::toString).toList());
+            d.setRestartPolicy(hc.getRestartPolicy() != null ? hc.getRestartPolicy().getName() : null);
+            d.setPrivileged(hc.getPrivileged());
+        }
+        if (r.getNetworkSettings() != null && r.getNetworkSettings().getNetworks() != null) {
+            d.setNetworks(new ArrayList<>(r.getNetworkSettings().getNetworks().keySet()));
+        } else {
+            d.setNetworks(List.of());
+        }
+        if (r.getState() != null && r.getState().getHealth() != null) {
+            d.setHealthStatus(r.getState().getHealth().getStatus());
+        }
+        return d;
+    }
+
+    public String create(ContainerCreateRequest req) {
+        DockerClient client = clientFactory.getClient();
+        com.github.dockerjava.api.command.CreateContainerCmd cmd = client.createContainerCmd(req.getImage());
+        if (req.getName() != null && !req.getName().isBlank()) {
+            cmd.withName(req.getName());
+        }
+        if (req.getCommand() != null && !req.getCommand().isBlank()) {
+            cmd.withCmd(req.getCommand().trim().split("\\s+"));
+        }
+        if (req.getEntrypoint() != null && !req.getEntrypoint().isBlank()) {
+            cmd.withEntrypoint(req.getEntrypoint().trim().split("\\s+"));
+        }
+        if (req.getEnv() != null && !req.getEnv().isEmpty()) {
+            cmd.withEnv(req.getEnv());
+        }
+        if (req.getNetwork() != null && !req.getNetwork().isBlank()) {
+            cmd.withNetworkMode(req.getNetwork());
+        }
+        List<ExposedPort> exposedPorts = new ArrayList<>();
+        Ports portBindings = new Ports();
+        if (req.getPorts() != null) {
+            for (String raw : req.getPorts()) {
+                PortSpec spec = parsePort(raw);
+                exposedPorts.add(spec.exposedPort);
+                if (spec.binding != null) {
+                    portBindings.bind(spec.exposedPort, spec.binding);
+                }
+            }
+        }
+        if (!exposedPorts.isEmpty()) {
+            cmd.withExposedPorts(exposedPorts);
+        }
+        List<Bind> binds = new ArrayList<>();
+        if (req.getBinds() != null) {
+            for (String raw : req.getBinds()) {
+                binds.add(Bind.parse(raw));
+            }
+        }
+        HostConfig hostConfig = HostConfig.newHostConfig()
+                .withPortBindings(portBindings)
+                .withBinds(binds)
+                .withRestartPolicy(RestartPolicy.parse(req.getRestartPolicy() == null ? "no" : req.getRestartPolicy()))
+                .withPrivileged(Boolean.TRUE.equals(req.getPrivileged()));
+        cmd.withHostConfig(hostConfig);
+        CreateContainerResponse response = run(cmd::exec);
+        return response.getId();
+    }
+
+    public void start(String id) {
+        run(() -> clientFactory.getClient().startContainerCmd(id).exec());
+    }
+
+    public void stop(String id) {
+        run(() -> clientFactory.getClient().stopContainerCmd(id).withTimeout(10).exec());
+    }
+
+    public void restart(String id) {
+        run(() -> clientFactory.getClient().restartContainerCmd(id).exec());
+    }
+
+    public void pause(String id) {
+        run(() -> clientFactory.getClient().pauseContainerCmd(id).exec());
+    }
+
+    public void unpause(String id) {
+        run(() -> clientFactory.getClient().unpauseContainerCmd(id).exec());
+    }
+
+    public void kill(String id) {
+        run(() -> clientFactory.getClient().killContainerCmd(id).exec());
+    }
+
+    public void remove(String id, boolean force) {
+        run(() -> clientFactory.getClient().removeContainerCmd(id).withForce(force).withRemoveVolumes(false).exec());
+    }
+
+    public void rename(String id, String newName) {
+        run(() -> clientFactory.getClient().renameContainerCmd(id).withName(newName).exec());
+    }
+
+    public SseEmitter streamLogs(String id, Integer tail, boolean timestamps) {
+        SseEmitter emitter = new SseEmitter(0L);
+        DockerClient client = clientFactory.getClient();
+        taskExecutor.execute(() -> {
+            try {
+                LogContainerCmd cmd = client.logContainerCmd(id)
+                        .withStdOut(true)
+                        .withStdErr(true)
+                        .withFollowStream(true)
+                        .withTimestamps(timestamps);
+                if (tail == null || tail <= 0) {
+                    cmd.withTailAll();
+                } else {
+                    cmd.withTail(tail);
+                }
+                cmd.exec(new ResultCallback.Adapter<Frame>() {
+                    @Override
+                    public void onNext(Frame frame) {
+                        try {
+                            byte[] payload = frame.getPayload();
+                            emitter.send(SseEmitter.event().data(new String(payload, StandardCharsets.UTF_8)));
+                        } catch (Exception ignored) {
+                            // 客户端断开时静默结束
+                        }
+                    }
+                }).awaitCompletion();
+                emitter.complete();
+            } catch (Exception ex) {
+                emitter.completeWithError(ex);
+            }
+        });
+        return emitter;
+    }
+
+    private static class PortSpec {
+        private final ExposedPort exposedPort;
+        private final Ports.Binding binding;
+
+        private PortSpec(ExposedPort exposedPort, Ports.Binding binding) {
+            this.exposedPort = exposedPort;
+            this.binding = binding;
+        }
+    }
+
+    private PortSpec parsePort(String raw) {
+        String s = raw.trim();
+        String proto = "tcp";
+        if (s.contains("/")) {
+            int slash = s.indexOf('/');
+            proto = s.substring(slash + 1).toLowerCase();
+            s = s.substring(0, slash);
+        }
+        InternetProtocol protocol = switch (proto) {
+            case "udp" -> InternetProtocol.UDP;
+            case "sctp" -> InternetProtocol.SCTP;
+            default -> InternetProtocol.TCP;
+        };
+        String[] parts = s.split(":");
+        try {
+            if (parts.length == 1) {
+                return new PortSpec(new ExposedPort(Integer.parseInt(parts[0]), protocol), null);
+            }
+            if (parts.length == 2) {
+                int hostPort = Integer.parseInt(parts[0]);
+                int containerPort = Integer.parseInt(parts[1]);
+                return new PortSpec(new ExposedPort(containerPort, protocol), Ports.Binding.bindPort(hostPort));
+            }
+            if (parts.length == 3) {
+                String hostIp = parts[0];
+                int hostPort = Integer.parseInt(parts[1]);
+                int containerPort = Integer.parseInt(parts[2]);
+                return new PortSpec(new ExposedPort(containerPort, protocol), Ports.Binding.bindIpAndPort(hostIp, hostPort));
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        throw new BusinessException(ErrorCode.BAD_REQUEST, "无法解析端口映射: " + raw);
+    }
+
+    private String portsToString(ContainerPort[] ports) {
+        if (ports == null || ports.length == 0) {
+            return "";
+        }
+        List<String> list = new ArrayList<>();
+        for (ContainerPort p : ports) {
+            String type = p.getType() == null ? "tcp" : p.getType();
+            if (p.getPublicPort() != null) {
+                String ip = p.getIp() == null ? "0.0.0.0" : p.getIp();
+                list.add(ip + ":" + p.getPublicPort() + "->" + p.getPrivatePort() + "/" + type);
+            } else {
+                list.add(p.getPrivatePort() + "/" + type);
+            }
+        }
+        return String.join(", ", list);
+    }
+
+    private List<String> portBindingsToString(Ports ports) {
+        if (ports == null || ports.getBindings() == null) {
+            return List.of();
+        }
+        List<String> list = new ArrayList<>();
+        ports.getBindings().forEach((exposed, bindings) -> {
+            if (bindings == null) {
+                return;
+            }
+            for (Ports.Binding b : bindings) {
+                String hostIp = b.getHostIp() == null ? "0.0.0.0" : b.getHostIp();
+                String hostPort = b.getHostPortSpec() == null ? "" : b.getHostPortSpec();
+                String proto = exposed.getProtocol() == null ? "tcp" : exposed.getProtocol().name().toLowerCase();
+                list.add(hostIp + ":" + hostPort + "->" + exposed.getPort() + "/" + proto);
+            }
+        });
+        return list;
+    }
+
+    private String first(String[] values) {
+        return values != null && values.length > 0 ? values[0] : "";
+    }
+
+    private String stripSlash(String name) {
+        return name != null && name.startsWith("/") ? name.substring(1) : name;
+    }
+
+    private boolean contains(String value, String lower) {
+        return value != null && value.toLowerCase().contains(lower);
+    }
+
+    private <T> T run(ThrowingSupplier<T> supplier) {
+        try {
+            return supplier.get();
+        } catch (NotFoundException ex) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, ex.getMessage());
+        } catch (DockerException ex) {
+            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, ex.getMessage());
+        } catch (BusinessException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, ex.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingSupplier<T> {
+        T get() throws Exception;
+    }
+}
