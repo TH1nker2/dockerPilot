@@ -50,6 +50,23 @@ export function getContainer(id: string): Promise<ContainerDetail> {
   return request.get(`/containers/${id}`)
 }
 
+export interface ContainerCreatePayload {
+  image: string
+  name?: string
+  command?: string
+  entrypoint?: string
+  env?: string[]
+  ports?: string[]
+  binds?: string[]
+  network?: string
+  restartPolicy?: string
+  privileged?: boolean
+}
+
+export function createContainer(payload: ContainerCreatePayload): Promise<{ id: string }> {
+  return request.post('/containers', payload)
+}
+
 export function startContainer(id: string) {
   return request.post(`/containers/${id}/start`)
 }

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 @Configuration
 public class DataDirectoryConfig {
@@ -18,7 +19,11 @@ public class DataDirectoryConfig {
             @Value("${dockerpilot.data-dir}") String dataDir) {
         return beanFactory -> {
             try {
-                Files.createDirectories(Path.of(dataDir));
+                Path base = Path.of(dataDir);
+                Files.createDirectories(base);
+                for (String sub : List.of("compose", "uploads", "exports", "backups", "temp")) {
+                    Files.createDirectories(base.resolve(sub));
+                }
             } catch (IOException e) {
                 throw new UncheckedIOException("无法创建数据目录: " + dataDir, e);
             }

@@ -60,16 +60,7 @@ public class ContainerService {
                     continue;
                 }
             }
-            ContainerListItem item = new ContainerListItem();
-            item.setId(c.getId());
-            item.setName(name);
-            item.setImage(c.getImage());
-            item.setState(c.getState());
-            item.setStatus(c.getStatus());
-            item.setCreated(c.getCreated());
-            item.setPorts(portsToString(c.getPorts()));
-            item.setComposeProject(c.getLabels() == null ? null : c.getLabels().get("com.docker.compose.project"));
-            items.add(item);
+            items.add(toItem(c));
         }
         int total = items.size();
         int safePage = Math.max(page, 1);
@@ -77,6 +68,39 @@ public class ContainerService {
         int from = Math.min((safePage - 1) * safePageSize, total);
         int to = Math.min(from + safePageSize, total);
         return new PageResult<>(items.subList(from, to), total, safePage, safePageSize);
+    }
+
+    public List<ContainerListItem> listByImage(String imageId) {
+        List<Container> containers = run(() -> clientFactory.getClient().listContainersCmd().withShowAll(true).exec());
+        List<ContainerListItem> items = new ArrayList<>();
+        for (Container c : containers) {
+            if (imageId != null && !imageId.isBlank()) {
+                String containerImageId = c.getImageId();
+                if (containerImageId == null
+                        || !(containerImageId.equals(imageId)
+                        || containerImageId.startsWith(imageId)
+                        || imageId.startsWith(containerImageId))) {
+                    continue;
+                }
+            }
+            items.add(toItem(c));
+        }
+        return items;
+    }
+
+    private ContainerListItem toItem(Container c) {
+        String name = first(c.getNames());
+        name = name.startsWith("/") ? name.substring(1) : name;
+        ContainerListItem item = new ContainerListItem();
+        item.setId(c.getId());
+        item.setName(name);
+        item.setImage(c.getImage());
+        item.setState(c.getState());
+        item.setStatus(c.getStatus());
+        item.setCreated(c.getCreated());
+        item.setPorts(portsToString(c.getPorts()));
+        item.setComposeProject(c.getLabels() == null ? null : c.getLabels().get("com.docker.compose.project"));
+        return item;
     }
 
     public ContainerDetail inspect(String id) {

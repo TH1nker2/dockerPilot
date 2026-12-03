@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  createContainer,
   getContainer,
   listContainers,
   pauseContainer,
@@ -25,6 +26,21 @@ const loading = ref(false)
 
 const detail = ref<ContainerDetail | null>(null)
 const detailVisible = ref(false)
+
+const createVisible = ref(false)
+const creating = ref(false)
+const createForm = ref({
+  image: '',
+  name: '',
+  command: '',
+  entrypoint: '',
+  envText: '',
+  portsText: '',
+  bindsText: '',
+  network: '',
+  restartPolicy: 'no',
+  privileged: false
+})
 
 const logsVisible = ref(false)
 const logsLoading = ref(false)
@@ -62,7 +78,57 @@ function refresh() {
   load()
 }
 
-async function act(id: string, fn: () => Promise<unknown>, label: string, confirm?: string) {
+function openCreate() {
+  createForm.value = {
+    image: '',
+    name: '',
+    command: '',
+    entrypoint: '',
+    envText: '',
+    portsText: '',
+    bindsText: '',
+    network: '',
+    restartPolicy: 'no',
+    privileged: false
+  }
+  createVisible.value = true
+}
+
+function splitLines(text: string) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+async function onCreate() {
+  if (!createForm.value.image.trim()) {
+    ElMessage.warning('请输入镜像')
+    return
+  }
+  creating.value = true
+  try {
+    await createContainer({
+      image: createForm.value.image.trim(),
+      name: createForm.value.name || undefined,
+      command: createForm.value.command || undefined,
+      entrypoint: createForm.value.entrypoint || undefined,
+      env: splitLines(createForm.value.envText),
+      ports: splitLines(createForm.value.portsText),
+      binds: splitLines(createForm.value.bindsText),
+      network: createForm.value.network || undefined,
+      restartPolicy: createForm.value.restartPolicy,
+      privileged: createForm.value.privileged
+    })
+    ElMessage.success('容器创建成功')
+    createVisible.value = false
+    load()
+  } finally {
+    creating.value = false
+  }
+}
+
+async function act(fn: () => Promise<unknown>, label: string, confirm?: string) {
   if (confirm) {
     try {
       await ElMessageBox.confirm(confirm, '危险操作确认', {
@@ -80,22 +146,22 @@ async function act(id: string, fn: () => Promise<unknown>, label: string, confir
 }
 
 function onStart(row: ContainerItem) {
-  act(row.id, () => startContainer(row.id), '启动')
+  act(() => startContainer(row.id), '启动')
 }
 function onStop(row: ContainerItem) {
-  act(row.id, () => stopContainer(row.id), '停止', `确定要停止容器 ${row.name} 吗？`)
+  act(() => stopContainer(row.id), '停止', `确定要停止容器 ${row.name} 吗？`)
 }
 function onRestart(row: ContainerItem) {
-  act(row.id, () => restartContainer(row.id), '重启')
+  act(() => restartContainer(row.id), '重启')
 }
 function onPause(row: ContainerItem) {
-  act(row.id, () => pauseContainer(row.id), '暂停')
+  act(() => pauseContainer(row.id), '暂停')
 }
 function onResume(row: ContainerItem) {
-  act(row.id, () => resumeContainer(row.id), '恢复')
+  act(() => resumeContainer(row.id), '恢复')
 }
 function onRemove(row: ContainerItem) {
-  act(row.id, () => removeContainer(row.id, true), '删除', `确定要强制删除容器 ${row.name} 吗？该操作不可恢复。`)
+  act(() => removeContainer(row.id, true), '删除', `确定要强制删除容器 ${row.name} 吗？该操作不可恢复。`)
 }
 
 async function onDetail(row: ContainerItem) {
@@ -142,6 +208,7 @@ onBeforeUnmount(closeLogs)
       </el-select>
       <el-button type="primary" @click="refresh">查询</el-button>
       <el-button @click="load">刷新</el-button>
+      <el-button type="primary" plain @click="openCreate">创建容器</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
@@ -181,6 +248,55 @@ onBeforeUnmount(closeLogs)
       @current-change="load"
       @size-change="refresh"
     />
+
+    <el-dialog v-model="createVisible" title="创建容器" width="640px">
+      <el-form label-width="100px">
+        <el-form-item label="镜像" required>
+          <el-input v-model="createForm.image" placeholder="例如 docker.m.daocloud.io/library/alpine:3.20" />
+        </el-form-item>
+        <el-form-item label="容器名称">
+          <el-input v-model="createForm.name" />
+        </el-form-item>
+        <el-form-item label="Entrypoint">
+          <el-input v-model="createForm.entrypoint" />
+        </el-form-item>
+        <el-form-item label="启动命令">
+          <el-input v-model="createForm.command" />
+        </el-form-item>
+        <el-form-item label="环境变量">
+          <el-input v-model="createForm.envText" type="textarea" :rows="3" placeholder="每行一个，例如 KEY=VALUE" />
+        </el-form-item>
+        <el-form-item label="端口映射">
+          <el-input v-model="createForm.portsText" type="textarea" :rows="2" placeholder="每行一个，例如 8080:80/tcp" />
+        </el-form-item>
+        <el-form-item label="挂载">
+          <el-input v-model="createForm.bindsText" type="textarea" :rows="2" placeholder="每行一个，例如 /host/path:/container/path" />
+        </el-form-item>
+        <el-form-item label="网络">
+          <el-input v-model="createForm.network" placeholder="默认 bridge" />
+        </el-form-item>
+        <el-form-item label="重启策略">
+          <el-select v-model="createForm.restartPolicy" style="width: 200px">
+            <el-option label="不自动重启" value="no" />
+            <el-option label="总是重启" value="always" />
+            <el-option label="除非手动停止" value="unless-stopped" />
+            <el-option label="失败时重启" value="on-failure" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="特权模式">
+          <el-switch v-model="createForm.privileged" />
+        </el-form-item>
+        <el-alert
+          type="warning"
+          :closable="false"
+          title="特权模式与宿主机目录挂载属于高风险配置，请确认来源可信。"
+        />
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">取消</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+      </template>
+    </el-dialog>
 
     <el-drawer v-model="detailVisible" title="容器详情" size="45%">
       <template v-if="detail">

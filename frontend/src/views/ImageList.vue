@@ -1,0 +1,432 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  downloadExport,
+  exportImages,
+  getImage,
+  imageContainers,
+  importImage,
+  listImages,
+  pullImage,
+  removeImage,
+  tagImage,
+  type ImageDetail,
+  type ImageItem
+} from '../api/image'
+import { getTask, type SysTask } from '../api/task'
+
+const items = ref<ImageItem[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const search = ref('')
+const loading = ref(false)
+const selected = ref<ImageItem[]>([])
+
+const pullVisible = ref(false)
+const pullForm = ref({ repository: '', tag: 'latest' })
+const pullLoading = ref(false)
+
+const tagVisible = ref(false)
+const tagForm = ref({ repository: '', tag: 'latest' })
+const tagImageId = ref('')
+
+const detailVisible = ref(false)
+const detail = ref<ImageDetail | null>(null)
+
+const containersVisible = ref(false)
+const containerNames = ref<string[]>([])
+
+const taskVisible = ref(false)
+const currentTask = ref<SysTask | null>(null)
+const importing = ref(false)
+const uploadPercent = ref(0)
+let taskTimer: number | null = null
+
+const statusTag: Record<string, string> = {
+  PENDING: 'info',
+  RUNNING: 'primary',
+  SUCCESS: 'success',
+  FAILED: 'danger',
+  CANCELLED: 'warning'
+}
+
+async function load() {
+  loading.value = true
+  try {
+    const data = await listImages({
+      search: search.value || undefined,
+      page: page.value,
+      pageSize: pageSize.value
+    })
+    items.value = data.items
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+function refresh() {
+  page.value = 1
+  load()
+}
+
+function onSelectionChange(rows: ImageItem[]) {
+  selected.value = rows
+}
+
+async function onPull() {
+  if (!pullForm.value.repository) {
+    ElMessage.warning('请输入镜像仓库地址')
+    return
+  }
+  pullLoading.value = true
+  try {
+    await pullImage(pullForm.value.repository, pullForm.value.tag || 'latest')
+    ElMessage.success('镜像拉取成功')
+    pullVisible.value = false
+    load()
+  } finally {
+    pullLoading.value = false
+  }
+}
+
+function openTag(row: ImageItem) {
+  tagImageId.value = row.id
+  tagForm.value = { repository: '', tag: 'latest' }
+  tagVisible.value = true
+}
+
+async function onTag() {
+  if (!tagForm.value.repository) {
+    ElMessage.warning('请输入目标仓库')
+    return
+  }
+  await tagImage(tagImageId.value, tagForm.value.repository, tagForm.value.tag || 'latest')
+  ElMessage.success('标签添加成功')
+  tagVisible.value = false
+  load()
+}
+
+async function onDetail(row: ImageItem) {
+  detail.value = await getImage(row.id)
+  detailVisible.value = true
+}
+
+async function onContainers(row: ImageItem) {
+  const list = (await imageContainers(row.id)) as Array<{ name: string }>
+  containerNames.value = list.map((item) => item.name)
+  containersVisible.value = true
+}
+
+async function onRemove(row: ImageItem) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除镜像 ${row.repoTags[0] || row.id.substring(0, 19)} 吗？该操作不可恢复。`,
+      '危险操作确认',
+      { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  await removeImage(row.id, true)
+  ElMessage.success('镜像删除成功')
+  load()
+}
+
+async function onExport() {
+  const refs = selected.value
+    .map((image) => image.repoTags.find((tag) => tag !== '<none>:<none>'))
+    .filter((tag): tag is string => Boolean(tag))
+  if (refs.length === 0) {
+    ElMessage.warning('所选镜像没有可导出的标签')
+    return
+  }
+  const task = await exportImages(refs)
+  openTask(task)
+}
+
+async function handleUpload(options: any) {
+  const file = options.file as File
+  importing.value = true
+  uploadPercent.value = 0
+  try {
+    const task = await importImage(file, (percent) => {
+      uploadPercent.value = percent
+    })
+    ElMessage.success('导入任务已创建')
+    openTask(task)
+    options.onSuccess?.(task)
+  } catch (error) {
+    options.onError?.(error)
+  } finally {
+    importing.value = false
+  }
+}
+
+async function openTask(task: SysTask) {
+  currentTask.value = task
+  taskVisible.value = true
+  await refreshTask(task.id)
+  if (currentTask.value && !isTerminal(currentTask.value.status)) {
+    startPolling(task.id)
+  }
+}
+
+async function refreshTask(id: number) {
+  const task = await getTask(id)
+  currentTask.value = task
+  if (isTerminal(task.status)) {
+    clearTaskTimer()
+  }
+}
+
+function startPolling(id: number) {
+  clearTaskTimer()
+  taskTimer = window.setInterval(() => {
+    refreshTask(id)
+  }, 800)
+}
+
+function clearTaskTimer() {
+  if (taskTimer !== null) {
+    window.clearInterval(taskTimer)
+    taskTimer = null
+  }
+}
+
+function onTaskClosed() {
+  clearTaskTimer()
+}
+
+async function onDownload() {
+  if (!currentTask.value) {
+    return
+  }
+  try {
+    await downloadExport(currentTask.value.id, currentTask.value.result)
+    ElMessage.success('下载已开始')
+  } catch (error: any) {
+    ElMessage.error(error?.message || '下载失败')
+  }
+}
+
+function isTerminal(status: string) {
+  return ['SUCCESS', 'FAILED', 'CANCELLED'].includes(status)
+}
+
+function formatBytes(value: number) {
+  if (value === null || value === undefined) {
+    return '-'
+  }
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let size = value
+  let index = 0
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024
+    index++
+  }
+  return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
+}
+
+function formatCreated(ts: number) {
+  return ts ? new Date(ts * 1000).toLocaleString() : '-'
+}
+
+onMounted(load)
+onBeforeUnmount(clearTaskTimer)
+</script>
+
+<template>
+  <div>
+    <div class="toolbar">
+      <el-input
+        v-model="search"
+        placeholder="按镜像 ID / 标签搜索"
+        clearable
+        style="width: 260px"
+        @keyup.enter="refresh"
+      />
+      <el-button type="primary" @click="refresh">查询</el-button>
+      <el-button @click="load">刷新</el-button>
+      <el-button type="primary" plain @click="pullVisible = true">拉取镜像</el-button>
+      <el-upload :show-file-list="false" :http-request="handleUpload" accept=".tar">
+        <el-button type="primary" plain>导入镜像</el-button>
+      </el-upload>
+      <el-button type="success" plain :disabled="selected.length === 0" @click="onExport">
+        导出所选（{{ selected.length }}）
+      </el-button>
+      <div v-if="importing" class="upload-progress">
+        <el-progress :percentage="uploadPercent" :stroke-width="8" style="width: 180px" />
+      </div>
+    </div>
+
+    <el-table v-loading="loading" :data="items" border stripe @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="48" />
+      <el-table-column label="镜像" min-width="260" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span v-if="row.repoTags && row.repoTags.length">{{ row.repoTags.join(' | ') }}</span>
+          <span v-else class="muted">&lt;none&gt;</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="ID" width="150">
+        <template #default="{ row }">{{ row.id.replace('sha256:', '').substring(0, 12) }}</template>
+      </el-table-column>
+      <el-table-column label="大小" width="110">
+        <template #default="{ row }">{{ formatBytes(row.size) }}</template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="170">
+        <template #default="{ row }">{{ formatCreated(row.created) }}</template>
+      </el-table-column>
+      <el-table-column prop="containers" label="容器数" width="90" />
+      <el-table-column label="操作" width="300" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="onDetail(row)">详情</el-button>
+          <el-button link type="primary" @click="openTag(row)">Tag</el-button>
+          <el-button link type="primary" @click="onContainers(row)">关联容器</el-button>
+          <el-button link type="danger" @click="onRemove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-pagination
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      class="pagination"
+      layout="total, sizes, prev, pager, next"
+      :total="total"
+      :page-sizes="[10, 20, 50, 100]"
+      @current-change="load"
+      @size-change="refresh"
+    />
+
+    <el-dialog v-model="pullVisible" title="拉取镜像" width="460px">
+      <el-form label-width="90px">
+        <el-form-item label="仓库地址">
+          <el-input v-model="pullForm.repository" placeholder="例如 docker.m.daocloud.io/library/alpine" />
+        </el-form-item>
+        <el-form-item label="Tag">
+          <el-input v-model="pullForm.tag" placeholder="latest" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pullVisible = false">取消</el-button>
+        <el-button type="primary" :loading="pullLoading" @click="onPull">拉取</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="tagVisible" title="添加镜像标签" width="460px">
+      <el-form label-width="90px">
+        <el-form-item label="目标仓库">
+          <el-input v-model="tagForm.repository" placeholder="例如 dockerpilot/my-image" />
+        </el-form-item>
+        <el-form-item label="Tag">
+          <el-input v-model="tagForm.tag" placeholder="latest" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="tagVisible = false">取消</el-button>
+        <el-button type="primary" @click="onTag">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="detailVisible" title="镜像详情" size="45%">
+      <template v-if="detail">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
+          <el-descriptions-item label="标签">{{ detail.repoTags?.join(' | ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="摘要">{{ detail.repoDigests?.join(' | ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="大小">{{ formatBytes(detail.size) }}</el-descriptions-item>
+          <el-descriptions-item label="创建时间">{{ detail.created || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="操作系统">{{ detail.os || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="作者">{{ detail.author || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="启动命令">{{ detail.cmd?.join(' ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="环境变量">
+            <div v-for="e in detail.env" :key="e" class="env-line">{{ e }}</div>
+            <span v-if="!detail.env || detail.env.length === 0">-</span>
+          </el-descriptions-item>
+        </el-descriptions>
+      </template>
+    </el-drawer>
+
+    <el-dialog v-model="containersVisible" title="关联容器" width="500px">
+      <el-empty v-if="containerNames.length === 0" description="暂无容器使用该镜像" />
+      <el-tag v-for="name in containerNames" :key="name" class="container-tag">{{ name }}</el-tag>
+    </el-dialog>
+
+    <el-dialog v-model="taskVisible" title="任务进度" width="560px" @closed="onTaskClosed">
+      <template v-if="currentTask">
+        <div class="task-line">
+          <el-tag :type="statusTag[currentTask.status] || 'info'">{{ currentTask.status }}</el-tag>
+          <span class="task-name">{{ currentTask.taskName }}</span>
+        </div>
+        <el-progress
+          :percentage="currentTask.progress || 0"
+          :status="currentTask.status === 'FAILED' ? 'exception' : undefined"
+        />
+        <div v-if="currentTask.output" class="task-output">{{ currentTask.output }}</div>
+        <div v-if="currentTask.errorMsg" class="task-error">{{ currentTask.errorMsg }}</div>
+      </template>
+      <template #footer>
+        <el-button
+          v-if="currentTask && currentTask.taskType === 'IMAGE_EXPORT' && currentTask.status === 'SUCCESS'"
+          type="primary"
+          @click="onDownload"
+        >
+          下载导出文件
+        </el-button>
+        <el-button @click="taskVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+.muted {
+  color: #909399;
+}
+.upload-progress {
+  display: flex;
+  align-items: center;
+}
+.env-line {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.container-tag {
+  margin: 0 8px 8px 0;
+}
+.task-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.task-name {
+  color: #606266;
+}
+.task-output {
+  margin-top: 14px;
+  color: #606266;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.task-error {
+  margin-top: 14px;
+  color: #f56c6c;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+</style>

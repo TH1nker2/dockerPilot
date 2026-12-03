@@ -16,12 +16,12 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue') },
         { path: 'containers', component: () => import('../views/ContainerList.vue') },
-        { path: 'images', component: () => import('../views/Placeholder.vue') },
+        { path: 'images', component: () => import('../views/ImageList.vue') },
         { path: 'compose', component: () => import('../views/Placeholder.vue') },
         { path: 'networks', component: () => import('../views/Placeholder.vue') },
         { path: 'volumes', component: () => import('../views/Placeholder.vue') },
         { path: 'monitor', component: () => import('../views/Placeholder.vue') },
-        { path: 'tasks', component: () => import('../views/Placeholder.vue') },
+        { path: 'tasks', component: () => import('../views/TaskList.vue') },
         { path: 'logs', component: () => import('../views/Placeholder.vue') },
         { path: 'settings', component: () => import('../views/Placeholder.vue') }
       ]
