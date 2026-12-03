@@ -1,4 +1,4 @@
-# DockerPilot 部署说明（v0.2.0）
+# DockerPilot 部署说明（v0.3.0）
 
 详细离线部署步骤见 [deploy/README.md](../deploy/README.md)。
 
@@ -22,8 +22,8 @@
 
 ```bash
 cd docker-pilot
-docker build -f deploy/Dockerfile -t docker-pilot:0.2.0 .
-docker save docker-pilot:0.2.0 -o deploy/docker-pilot.tar
+docker build -f deploy/Dockerfile -t docker-pilot:0.3.0 .
+docker save docker-pilot:0.3.0 -o deploy/docker-pilot.tar
 ```
 
 将 `deploy/` 整个目录拷贝到目标主机，执行 `scripts/install.sh`。

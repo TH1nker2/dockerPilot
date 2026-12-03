@@ -1,4 +1,4 @@
-# DockerPilot API（v0.2.0）
+# DockerPilot API（v0.3.0）
 
 所有接口前缀 `/api/v1`，除登录与健康检查外均需 `Authorization: Bearer <token>`。
 
@@ -74,3 +74,18 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/actuator/health` | 无需认证，供容器健康检查使用 |
+
+## v0.2.0 / v0.3.0 新增接口
+
+| 模块 | 接口 |
+| --- | --- |
+| 网络 | `GET/POST /networks`、`GET/DELETE /networks/{id}`、`GET /networks/{id}/containers`、`POST /networks/{id}/connect\|disconnect` |
+| 数据卷 | `GET/POST /volumes`、`GET/DELETE /volumes/{name}`、`GET /volumes/{name}/containers` |
+| 监控 | `GET /monitor/host`、`GET /monitor/host/history`、`GET /monitor/containers`、`GET /monitor/containers/{id}/history` |
+| 系统 | `GET /system/info`、`GET/PUT /system/config`、`GET /system/health`、`POST /system/backup`、`GET /system/backups`、`POST /system/restore` |
+| 审计 | `GET /audit/logs` |
+| 系统日志 | `GET /logs/system`、`GET /logs/system/download` |
+| 镜像构建 | `POST /images/build` |
+| 容器日志下载 | `GET /containers/{id}/logs/download` |
+| Compose 导入 | `GET /compose/projects/external`、`POST /compose/projects/import-dir` |
+| 容器终端 | WebSocket `/ws/containers/{id}/terminal?token=<JWT>` |

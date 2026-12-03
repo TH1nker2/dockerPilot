@@ -20,7 +20,7 @@ RUN apk add --no-cache docker-cli docker-cli-compose tzdata wget \
     && addgroup -S dockerpilot \
     && adduser -S -G dockerpilot dockerpilot
 WORKDIR /app
-COPY --from=backend /build/backend/target/docker-pilot-backend-0.2.0.jar /app/app.jar
+COPY --from=backend /build/backend/target/docker-pilot-backend-0.3.0.jar /app/app.jar
 COPY deploy/config/application-prod.yml /app/config/application-prod.yml
 RUN mkdir -p /app/data /app/logs && chown -R dockerpilot:dockerpilot /app
 USER dockerpilot
