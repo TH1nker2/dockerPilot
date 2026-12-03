@@ -10,6 +10,7 @@ const page = ref(1)
 const pageSize = ref(20)
 const module = ref('')
 const result = ref('')
+const keyword = ref('')
 const loading = ref(false)
 const systemLog = ref('')
 const systemLines = ref(200)
@@ -28,6 +29,7 @@ async function load() {
     const data = await listAuditLogs({
       module: module.value || undefined,
       result: result.value || undefined,
+      keyword: keyword.value || undefined,
       page: page.value,
       pageSize: pageSize.value
     })
@@ -80,6 +82,7 @@ onMounted(load)
         <el-option label="失败" value="FAILED" />
         <el-option label="已接收" value="ACCEPTED" />
       </el-select>
+      <el-input v-model="keyword" placeholder="按操作 / 对象 / 错误搜索" clearable style="width: 240px" @keyup.enter="refresh" />
       <el-button type="primary" @click="refresh">查询</el-button>
       <el-button @click="load">刷新</el-button>
     </div>

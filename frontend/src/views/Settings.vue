@@ -5,17 +5,20 @@ import {
   createBackup,
   downloadBackup,
   getSystemConfig,
+  getSystemHealth,
   getSystemInfo,
   listBackups,
   restoreBackup,
   updateSystemConfig,
   type BackupInfo,
+  type HealthCheck,
   type SystemInfo
 } from '../api/system'
 
 const activeTab = ref('basic')
 const info = ref<SystemInfo | null>(null)
 const backups = ref<BackupInfo[]>([])
+const health = ref<HealthCheck[]>([])
 const saving = ref(false)
 const form = ref({
   sampleSeconds: 10,
@@ -32,6 +35,15 @@ async function load() {
     logLevel: config['logging.level'] || 'INFO'
   }
   backups.value = await listBackups()
+  health.value = await getSystemHealth()
+}
+
+async function loadHealth() {
+  health.value = await getSystemHealth()
+}
+
+function healthTag(status: string) {
+  return status === 'UP' ? 'success' : status === 'WARN' ? 'warning' : 'danger'
 }
 
 async function onSave() {
@@ -130,6 +142,23 @@ onMounted(load)
           <el-descriptions-item label="Docker Host">{{ info.dockerHost }}</el-descriptions-item>
           <el-descriptions-item label="服务器时间">{{ info.serverTime }}</el-descriptions-item>
         </el-descriptions>
+      </el-card>
+    </el-tab-pane>
+
+    <el-tab-pane label="健康检查" name="health">
+      <el-card>
+        <div class="toolbar">
+          <el-button type="primary" @click="loadHealth">刷新</el-button>
+        </div>
+        <el-table :data="health" border size="small">
+          <el-table-column prop="name" label="检查项" width="180" />
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag :type="healthTag(row.status)" size="small">{{ row.status }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="message" label="说明" min-width="320" show-overflow-tooltip />
+        </el-table>
       </el-card>
     </el-tab-pane>
 

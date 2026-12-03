@@ -65,7 +65,7 @@ public class AuditService {
         }
     }
 
-    public PageResult<OperationLog> list(String module, String result, int page, int pageSize) {
+    public PageResult<OperationLog> list(String module, String result, String keyword, int page, int pageSize) {
         int safePage = Math.max(page, 1);
         int safePageSize = Math.min(Math.max(pageSize, 1), 200);
         LambdaQueryWrapper<OperationLog> countWrapper = new LambdaQueryWrapper<>();
@@ -75,6 +75,12 @@ public class AuditService {
         if (result != null && !result.isBlank()) {
             countWrapper.eq(OperationLog::getResult, result);
         }
+        if (keyword != null && !keyword.isBlank()) {
+            countWrapper.and(w -> w.like(OperationLog::getModule, keyword)
+                    .or().like(OperationLog::getOperation, keyword)
+                    .or().like(OperationLog::getTarget, keyword)
+                    .or().like(OperationLog::getErrorMsg, keyword));
+        }
         long total = logMapper.selectCount(countWrapper);
         LambdaQueryWrapper<OperationLog> listWrapper = new LambdaQueryWrapper<>();
         if (module != null && !module.isBlank()) {
@@ -82,6 +88,12 @@ public class AuditService {
         }
         if (result != null && !result.isBlank()) {
             listWrapper.eq(OperationLog::getResult, result);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            listWrapper.and(w -> w.like(OperationLog::getModule, keyword)
+                    .or().like(OperationLog::getOperation, keyword)
+                    .or().like(OperationLog::getTarget, keyword)
+                    .or().like(OperationLog::getErrorMsg, keyword));
         }
         listWrapper.orderByDesc(OperationLog::getCreatedAt);
         listWrapper.last("LIMIT " + safePageSize + " OFFSET " + ((safePage - 1) * safePageSize));

@@ -95,6 +95,23 @@ export function renameContainer(id: string, name: string) {
   return request.post(`/containers/${id}/rename`, null, { params: { name } })
 }
 
+export async function downloadContainerLogs(id: string) {
+  const token = localStorage.getItem('dockerpilot_token') || ''
+  const resp = await fetch(`/api/v1/containers/${id}/logs/download?tail=2000`, {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  if (!resp.ok) {
+    throw new Error(`下载失败: HTTP ${resp.status}`)
+  }
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `container-${id.slice(0, 12)}.log`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export async function streamContainerLogs(
   id: string,
   onMessage: (text: string) => void

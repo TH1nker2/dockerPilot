@@ -101,4 +101,10 @@ public class ContainerController {
                            @RequestParam(defaultValue = "true") boolean timestamps) {
         return containerService.streamLogs(id, tail, timestamps);
     }
+
+    @GetMapping(value = "/{id}/logs/download", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String downloadLogs(@PathVariable String id,
+                               @RequestParam(required = false) Integer tail) {
+        return containerService.downloadLogs(id, tail);
+    }
 }

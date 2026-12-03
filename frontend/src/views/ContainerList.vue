@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   createContainer,
+  downloadContainerLogs,
   getContainer,
   listContainers,
   pauseContainer,
@@ -50,6 +51,8 @@ const createForm = ref({
 const logsVisible = ref(false)
 const logsLoading = ref(false)
 const logsText = ref('')
+const logsKeyword = ref('')
+const logsContainerId = ref('')
 const logsContainer = ref<HTMLElement | null>(null)
 let stopLogs: (() => void) | null = null
 
@@ -195,10 +198,34 @@ async function onLogs(row: ContainerItem) {
   logsVisible.value = true
   logsLoading.value = true
   logsText.value = ''
+  logsKeyword.value = ''
+  logsContainerId.value = row.id
   stopLogs = await streamContainerLogs(row.id, (text) => {
     logsText.value += text + '\n'
   })
   logsLoading.value = false
+}
+
+const filteredLogs = computed(() => {
+  if (!logsKeyword.value) {
+    return logsText.value
+  }
+  return logsText.value
+    .split('\n')
+    .filter((line) => line.includes(logsKeyword.value))
+    .join('\n')
+})
+
+async function onDownloadLogs() {
+  if (!logsContainerId.value) {
+    return
+  }
+  try {
+    await downloadContainerLogs(logsContainerId.value)
+    ElMessage.success('日志下载已开始')
+  } catch (error: any) {
+    ElMessage.error(error?.message || '日志下载失败')
+  }
 }
 
 function closeLogs() {
@@ -355,8 +382,12 @@ onBeforeUnmount(closeLogs)
     </el-drawer>
 
     <el-dialog v-model="logsVisible" title="容器日志" width="70%" @closed="closeLogs">
+      <div class="log-toolbar">
+        <el-input v-model="logsKeyword" placeholder="关键词过滤" clearable style="width: 260px" />
+        <el-button @click="onDownloadLogs">下载日志</el-button>
+      </div>
       <div v-loading="logsLoading" ref="logsContainer" class="logs-box">
-        <pre>{{ logsText || '暂无日志输出' }}</pre>
+        <pre>{{ filteredLogs || '暂无日志输出' }}</pre>
       </div>
       <template #footer>
         <el-button @click="logsVisible = false">关闭</el-button>
@@ -382,6 +413,11 @@ onBeforeUnmount(closeLogs)
   color: #e2e8f0;
   border-radius: 6px;
   padding: 12px;
+}
+.log-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .logs-box pre {
   margin: 0;

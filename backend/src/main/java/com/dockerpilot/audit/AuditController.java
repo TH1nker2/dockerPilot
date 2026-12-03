@@ -21,8 +21,9 @@ public class AuditController {
     @GetMapping
     public ApiResponse<PageResult<OperationLog>> list(@RequestParam(required = false) String module,
                                                       @RequestParam(required = false) String result,
+                                                      @RequestParam(required = false) String keyword,
                                                       @RequestParam(defaultValue = "1") int page,
                                                       @RequestParam(defaultValue = "20") int pageSize) {
-        return ApiResponse.ok(auditService.list(module, result, page, pageSize));
+        return ApiResponse.ok(auditService.list(module, result, keyword, page, pageSize));
     }
 }

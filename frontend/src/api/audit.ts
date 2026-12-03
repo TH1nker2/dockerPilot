@@ -16,6 +16,7 @@ export interface AuditLog {
 export function listAuditLogs(params: {
   module?: string
   result?: string
+  keyword?: string
   page?: number
   pageSize?: number
 }): Promise<PageResult<AuditLog>> {

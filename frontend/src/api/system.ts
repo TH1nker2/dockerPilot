@@ -16,11 +16,18 @@ export interface BackupInfo {
   createdAt: string
 }
 
+export interface HealthCheck {
+  name: string
+  status: string
+  message: string
+}
+
 export const getSystemInfo = () => request.get('/system/info') as Promise<SystemInfo>
 export const getSystemConfig = () => request.get('/system/config') as Promise<Record<string, string>>
 export const updateSystemConfig = (values: Record<string, string>) => request.put('/system/config', values)
 export const createBackup = () => request.post('/system/backup') as Promise<BackupInfo>
 export const listBackups = () => request.get('/system/backups') as Promise<BackupInfo[]>
+export const getSystemHealth = () => request.get('/system/health') as Promise<HealthCheck[]>
 
 export async function downloadBackup(name: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''

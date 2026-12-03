@@ -297,6 +297,31 @@ public class ContainerService {
         return emitter;
     }
 
+    public String downloadLogs(String id, Integer tail) {
+        StringBuilder output = new StringBuilder();
+        DockerClient client = clientFactory.getClient();
+        try {
+            LogContainerCmd cmd = client.logContainerCmd(id)
+                    .withStdOut(true)
+                    .withStdErr(true)
+                    .withTimestamps(true);
+            if (tail == null || tail <= 0) {
+                cmd.withTailAll();
+            } else {
+                cmd.withTail(tail);
+            }
+            cmd.exec(new ResultCallback.Adapter<Frame>() {
+                @Override
+                public void onNext(Frame frame) {
+                    output.append(new String(frame.getPayload(), StandardCharsets.UTF_8));
+                }
+            }).awaitCompletion();
+            return output.toString();
+        } catch (Exception ex) {
+            throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, ex.getMessage());
+        }
+    }
+
     private static class PortSpec {
         private final ExposedPort exposedPort;
         private final Ports.Binding binding;
