@@ -2,13 +2,17 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import { useThemeStore } from '../stores/theme'
+import { useLocaleStore, type LocaleName } from '../stores/locale'
 import { changePassword } from '../api/auth'
 
 const router = useRouter()
 const auth = useAuthStore()
 const theme = useThemeStore()
+const localeStore = useLocaleStore()
+const { t } = useI18n()
 
 const passwordVisible = ref(false)
 const passwordSaving = ref(false)
@@ -22,6 +26,10 @@ function onLogout() {
 function openPassword() {
   passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
   passwordVisible.value = true
+}
+
+function onLocaleChange(value: LocaleName) {
+  localeStore.setLocale(value)
 }
 
 async function onPasswordSubmit() {
@@ -51,45 +59,45 @@ async function onPasswordSubmit() {
     <el-aside width="200px" class="aside">
       <div class="logo">DockerPilot</div>
       <el-menu :default-active="$route.path" router>
-        <el-menu-item index="/dashboard">工作台</el-menu-item>
+        <el-menu-item index="/dashboard">{{ t('menu.dashboard') }}</el-menu-item>
         <el-sub-menu index="containers">
-          <template #title>容器管理</template>
-          <el-menu-item index="/containers">容器列表</el-menu-item>
+          <template #title>{{ t('menu.containers') }}</template>
+          <el-menu-item index="/containers">{{ t('menu.containerList') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="images">
-          <template #title>镜像管理</template>
-          <el-menu-item index="/images">镜像列表</el-menu-item>
+          <template #title>{{ t('menu.images') }}</template>
+          <el-menu-item index="/images">{{ t('menu.imageList') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="compose">
-          <template #title>Compose 管理</template>
-          <el-menu-item index="/compose">项目列表</el-menu-item>
+          <template #title>{{ t('menu.compose') }}</template>
+          <el-menu-item index="/compose">{{ t('menu.composeList') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="network">
-          <template #title>网络管理</template>
-          <el-menu-item index="/networks">网络列表</el-menu-item>
+          <template #title>{{ t('menu.networks') }}</template>
+          <el-menu-item index="/networks">{{ t('menu.networkList') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="volume">
-          <template #title>数据卷管理</template>
-          <el-menu-item index="/volumes">Volume 列表</el-menu-item>
+          <template #title>{{ t('menu.volumes') }}</template>
+          <el-menu-item index="/volumes">{{ t('menu.volumeList') }}</el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="monitor">
-          <template #title>监控中心</template>
-          <el-menu-item index="/monitor">主机监控</el-menu-item>
+          <template #title>{{ t('menu.monitor') }}</template>
+          <el-menu-item index="/monitor">{{ t('menu.monitorHost') }}</el-menu-item>
         </el-sub-menu>
-        <el-menu-item index="/tasks">任务中心</el-menu-item>
-        <el-menu-item index="/logs">操作日志</el-menu-item>
-        <el-menu-item index="/settings">系统设置</el-menu-item>
+        <el-menu-item index="/tasks">{{ t('menu.tasks') }}</el-menu-item>
+        <el-menu-item index="/logs">{{ t('menu.logs') }}</el-menu-item>
+        <el-menu-item index="/settings">{{ t('menu.settings') }}</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
       <el-header class="header">
-        <el-tooltip :content="theme.theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'">
+        <el-tooltip :content="theme.theme === 'dark' ? t('header.themeLight') : t('header.themeDark')">
           <el-button
             text
             circle
             class="theme-button"
-            :aria-label="theme.theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'"
-            :title="theme.theme === 'dark' ? '切换为浅色主题' : '切换为深色主题'"
+            :aria-label="theme.theme === 'dark' ? t('header.themeLight') : t('header.themeDark')"
+            :title="theme.theme === 'dark' ? t('header.themeLight') : t('header.themeDark')"
             @click="theme.toggle()"
           >
             <svg v-if="theme.theme === 'dark'" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
@@ -101,15 +109,19 @@ async function onPasswordSubmit() {
             </svg>
           </el-button>
         </el-tooltip>
+        <el-select :model-value="localeStore.locale" style="width: 120px" @change="onLocaleChange">
+          <el-option :label="t('language.zh')" value="zh-CN" />
+          <el-option :label="t('language.en')" value="en-US" />
+        </el-select>
         <span>{{ auth.username }}</span>
-        <el-button link type="primary" @click="openPassword">修改密码</el-button>
-        <el-button link type="primary" @click="onLogout">退出登录</el-button>
+        <el-button link type="primary" @click="openPassword">{{ t('header.changePassword') }}</el-button>
+        <el-button link type="primary" @click="onLogout">{{ t('header.logout') }}</el-button>
       </el-header>
       <el-main><router-view /></el-main>
     </el-container>
   </el-container>
 
-  <el-dialog v-model="passwordVisible" title="修改密码" width="440px">
+  <el-dialog v-model="passwordVisible" :title="t('header.changePassword')" width="440px">
     <el-form label-width="90px">
       <el-form-item label="原密码">
         <el-input v-model="passwordForm.oldPassword" type="password" show-password />
@@ -122,8 +134,8 @@ async function onPasswordSubmit() {
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="passwordVisible = false">取消</el-button>
-      <el-button type="primary" :loading="passwordSaving" @click="onPasswordSubmit">保存</el-button>
+      <el-button @click="passwordVisible = false">{{ t('common.cancel') }}</el-button>
+      <el-button type="primary" :loading="passwordSaving" @click="onPasswordSubmit">{{ t('common.save') }}</el-button>
     </template>
   </el-dialog>
 </template>
