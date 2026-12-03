@@ -14,7 +14,7 @@
 - 容器以非 root 用户 `dockerpilot` 运行，使用 `group_add: DOCKER_GID` 获取 Socket 访问权限
 - 不修改宿主机 Socket 权限，不使用 privileged
 - `JWT_SECRET` 由安装脚本随机生成并写入 `.env`
-- 管理员初始密码由安装脚本随机生成，首次登录后请立即修改
+- 管理员默认密码为 `admin123`（可通过 `ADMIN_PASSWORD` 覆盖），首次登录后请立即修改
 - DockerPilot 自身容器与自身 Compose 项目默认禁止停止/删除
 - 建议仅在内网开放 8080 端口
 

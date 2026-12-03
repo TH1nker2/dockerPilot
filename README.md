@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-访问 `http://localhost:5173`。本地管理员账号默认为 `admin`；若未设置 `ADMIN_PASSWORD`，首次初始化会生成随机密码并打印在后端日志中。
+访问 `http://localhost:5173`。默认管理员账号为 `admin`，默认密码为 `admin123`；可通过 `ADMIN_PASSWORD` 覆盖，首次登录后请立即修改。
 
 ## 离线部署
 

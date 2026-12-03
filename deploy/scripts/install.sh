@@ -20,7 +20,7 @@ mkdir -p data logs
 
 if [ ! -f .env ]; then
   JWT_SECRET_VALUE="$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)"
-  ADMIN_PASSWORD_VALUE="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)"
+  ADMIN_PASSWORD_VALUE="${ADMIN_PASSWORD:-admin123}"
   DOCKER_GID_VALUE="$(stat -c '%g' /var/run/docker.sock)"
   cat > .env <<EOF
 JWT_SECRET=$JWT_SECRET_VALUE
@@ -29,7 +29,7 @@ ADMIN_PASSWORD=$ADMIN_PASSWORD_VALUE
 DOCKER_GID=$DOCKER_GID_VALUE
 EOF
   chmod 600 .env
-  info "已生成 .env（包含随机管理员密码）"
+  info "已生成 .env（默认管理员密码 admin123，请首次登录后修改）"
 fi
 
 if [ -f docker-pilot.tar ]; then

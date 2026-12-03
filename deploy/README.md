@@ -25,11 +25,11 @@ chmod +x scripts/*.sh
 ./scripts/install.sh
 ```
 
-安装脚本会检查 Docker、Compose V2、Docker Socket、端口 8080，生成随机 `JWT_SECRET` 与管理员初始密码，加载镜像并启动。
+安装脚本会检查 Docker、Compose V2、Docker Socket、端口 8080，生成随机 `JWT_SECRET`，使用默认管理员密码 `admin123`（可通过 `ADMIN_PASSWORD` 覆盖），加载镜像并启动。
 
 启动后访问：`http://<服务器IP>:8080`
 
-管理员账号与密码会打印在安装输出中，也保存在 `.env` 的 `ADMIN_USERNAME` / `ADMIN_PASSWORD`。首次登录后请在顶栏「修改密码」中修改。
+默认管理员账号/密码为 `admin` / `admin123`，也保存在 `.env` 的 `ADMIN_USERNAME` / `ADMIN_PASSWORD`。首次登录后请在顶栏「修改密码」中修改。
 
 ## 目录与权限
 
