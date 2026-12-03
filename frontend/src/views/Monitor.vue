@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   getContainerHistory,
   getContainers,
@@ -15,6 +16,7 @@ import {
 import { useThemeStore } from '../stores/theme'
 
 const themeStore = useThemeStore()
+const { t } = useI18n()
 const activeTab = ref('host')
 const host = ref<HostView | null>(null)
 const hostHistory = ref<HostMetric[]>([])
@@ -173,42 +175,42 @@ onBeforeUnmount(() => {
 <template>
   <div>
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="主机监控" name="host">
+      <el-tab-pane :label="t('ui.主机监控')" name="host">
         <div class="cards">
-          <el-card><div class="card-label">CPU</div><div class="card-value">{{ host?.cpuPercent ?? 'N/A' }}{{ host?.cpuPercent !== undefined ? '%' : '' }}</div></el-card>
-          <el-card><div class="card-label">内存</div><div class="card-value">{{ formatBytes(host?.memUsed) }} / {{ formatBytes(host?.memTotal) }}</div></el-card>
-          <el-card><div class="card-label">磁盘</div><div class="card-value">{{ formatBytes(host?.diskUsed) }} / {{ formatBytes(host?.diskTotal) }}</div></el-card>
+          <el-card><div class="card-label">{{ t('ui.CPU') }}</div><div class="card-value">{{ host?.cpuPercent ?? 'N/A' }}{{ host?.cpuPercent !== undefined ? '%' : '' }}</div></el-card>
+          <el-card><div class="card-label">{{ t('ui.内存') }}</div><div class="card-value">{{ formatBytes(host?.memUsed) }} / {{ formatBytes(host?.memTotal) }}</div></el-card>
+          <el-card><div class="card-label">{{ t('ui.磁盘') }}</div><div class="card-value">{{ formatBytes(host?.diskUsed) }} / {{ formatBytes(host?.diskTotal) }}</div></el-card>
         </div>
         <el-card class="chart-card">
-          <template #header>近 24 小时主机资源</template>
+          <template #header>{{ t('ui.近 24 小时主机资源') }}</template>
           <div ref="hostChartEl" class="chart"></div>
         </el-card>
       </el-tab-pane>
 
-      <el-tab-pane label="容器监控" name="containers">
+      <el-tab-pane :label="t('ui.容器监控')" name="containers">
         <el-table :data="containers" border size="small">
-          <el-table-column prop="containerName" label="容器" min-width="180" show-overflow-tooltip />
-          <el-table-column label="CPU" width="90">
+          <el-table-column prop="containerName" :label="t('ui.容器')" min-width="180" show-overflow-tooltip />
+          <el-table-column :label="t('ui.CPU')" width="90">
             <template #default="{ row }">{{ row.cpuPercent }}%</template>
           </el-table-column>
-          <el-table-column label="内存" min-width="180">
+          <el-table-column :label="t('ui.内存')" min-width="180">
             <template #default="{ row }">{{ formatBytes(row.memUsage) }} / {{ formatBytes(row.memLimit) }}</template>
           </el-table-column>
-          <el-table-column label="网络 RX/TX" min-width="170">
+          <el-table-column :label="t('ui.网络 RX/TX')" min-width="170">
             <template #default="{ row }">{{ formatBytes(row.netRx) }} / {{ formatBytes(row.netTx) }}</template>
           </el-table-column>
           <el-table-column label="Block IO" min-width="170">
             <template #default="{ row }">{{ formatBytes(row.blockRead) }} / {{ formatBytes(row.blockWrite) }}</template>
           </el-table-column>
-          <el-table-column prop="pids" label="进程数" width="90" />
+          <el-table-column prop="pids" :label="t('ui.进程数')" width="90" />
         </el-table>
         <div class="container-toolbar">
-          <el-select v-model="selectedContainer" placeholder="选择容器查看历史" style="width: 260px" @change="onContainerChange">
+          <el-select v-model="selectedContainer" :placeholder="t('ui.选择容器查看历史')" style="width: 260px" @change="onContainerChange">
             <el-option v-for="c in containers" :key="c.containerId" :label="c.containerName" :value="c.containerId" />
           </el-select>
         </div>
         <el-card class="chart-card">
-          <template #header>近 24 小时容器资源</template>
+          <template #header>{{ t('ui.近 24 小时容器资源') }}</template>
           <div ref="containerChartEl" class="chart"></div>
         </el-card>
       </el-tab-pane>

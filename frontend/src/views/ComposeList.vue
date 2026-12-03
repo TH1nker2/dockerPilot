@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   createProject,
   deleteProject,
@@ -13,6 +14,7 @@ import {
 } from '../api/compose'
 
 const router = useRouter()
+const { t } = useI18n()
 const items = ref<ComposeProject[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -202,37 +204,37 @@ onMounted(load)
     <div class="toolbar">
       <el-input
         v-model="search"
-        placeholder="按项目名 / 描述搜索"
+        :placeholder="t('ui.按项目名 / 描述搜索')"
         clearable
         style="width: 260px"
         @keyup.enter="refresh"
       />
-      <el-button type="primary" @click="refresh">查询</el-button>
-      <el-button @click="load">刷新</el-button>
-      <el-button type="primary" plain @click="openCreate">创建项目</el-button>
-      <el-button type="primary" plain @click="openImport">导入项目</el-button>
-      <el-button type="primary" plain @click="openExternal">外部项目</el-button>
+      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
+      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      <el-button type="primary" plain @click="openCreate">{{ t('ui.创建项目') }}</el-button>
+      <el-button type="primary" plain @click="openImport">{{ t('ui.导入项目') }}</el-button>
+      <el-button type="primary" plain @click="openExternal">{{ t('ui.外部项目') }}</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
-      <el-table-column label="项目名称" min-width="180">
+      <el-table-column :label="t('ui.项目名称')" min-width="180">
         <template #default="{ row }">
           <el-link type="primary" @click="goDetail(row)">{{ row.projectName }}</el-link>
         </template>
       </el-table-column>
-      <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="serviceCount" label="服务数" width="90" />
-      <el-table-column label="来源" width="110">
+      <el-table-column prop="description" :label="t('ui.描述')" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="serviceCount" :label="t('ui.服务数')" width="90" />
+      <el-table-column :label="t('ui.来源')" width="110">
         <template #default="{ row }">
           <el-tag size="small" :type="row.source === 'CREATED' ? 'success' : 'info'">{{ row.source }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="lastDeployedAt" label="最后部署" width="210" show-overflow-tooltip />
-      <el-table-column prop="updatedAt" label="更新时间" width="210" show-overflow-tooltip />
-      <el-table-column label="操作" width="160" fixed="right">
+      <el-table-column prop="lastDeployedAt" :label="t('ui.最后部署')" width="210" show-overflow-tooltip />
+      <el-table-column prop="updatedAt" :label="t('ui.更新时间')" width="210" show-overflow-tooltip />
+      <el-table-column :label="t('ui.操作')" width="160" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="goDetail(row)">打开</el-button>
-          <el-button link type="danger" @click="openDelete(row)">删除</el-button>
+          <el-button link type="primary" @click="goDetail(row)">{{ t('ui.打开') }}</el-button>
+          <el-button link type="danger" @click="openDelete(row)">{{ t('ui.删除') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -248,66 +250,66 @@ onMounted(load)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="createVisible" title="创建 Compose 项目" width="720px">
+    <el-dialog v-model="createVisible" :title="t('ui.创建 Compose 项目')" width="720px">
       <el-form label-width="100px">
-        <el-form-item label="项目名称" required>
+        <el-form-item :label="t('ui.项目名称')" required>
           <el-input v-model="createForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
         </el-form-item>
-        <el-form-item label="项目描述">
+        <el-form-item :label="t('ui.项目描述')">
           <el-input v-model="createForm.description" />
         </el-form-item>
-        <el-form-item label="Compose YAML" required>
+        <el-form-item :label="t('ui.Compose YAML')" required>
           <el-input v-model="createForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
         </el-form-item>
-        <el-form-item label=".env 文件">
+        <el-form-item :label="t('ui..env 文件')">
           <el-input v-model="createForm.env" type="textarea" :rows="4" placeholder="可选，每行 KEY=VALUE" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+        <el-button @click="createVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">{{ t('common.create') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="importVisible" title="导入 Compose 项目" width="720px">
+    <el-dialog v-model="importVisible" :title="t('ui.导入 Compose 项目')" width="720px">
       <el-form label-width="100px">
-        <el-form-item label="项目名称" required>
+        <el-form-item :label="t('ui.项目名称')" required>
           <el-input v-model="importForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
         </el-form-item>
-        <el-form-item label="项目描述">
+        <el-form-item :label="t('ui.项目描述')">
           <el-input v-model="importForm.description" />
         </el-form-item>
-        <el-form-item label="Compose 文件">
+        <el-form-item :label="t('ui.Compose 文件')">
           <el-upload :show-file-list="false" :http-request="handleImportFile" accept=".yml,.yaml">
             <el-button>选择 .yml / .yaml 文件</el-button>
           </el-upload>
         </el-form-item>
-        <el-form-item label="YAML 内容">
+        <el-form-item :label="t('ui.YAML 内容')">
           <el-input v-model="importForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
         </el-form-item>
-        <el-form-item label="从目录导入">
+        <el-form-item :label="t('ui.从目录导入')">
           <el-input v-model="importForm.dir" placeholder="data/compose 下的目录名" />
-          <el-button class="dir-button" @click="onImportDir">从目录导入</el-button>
+          <el-button class="dir-button" @click="onImportDir">{{ t('ui.从目录导入') }}</el-button>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="importVisible = false">取消</el-button>
-        <el-button type="primary" :loading="importing" @click="onImport">导入</el-button>
+        <el-button @click="importVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="importing" @click="onImport">{{ t('ui.导入项目') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="externalVisible" title="外部 Compose 项目" width="720px">
+    <el-dialog v-model="externalVisible" :title="t('ui.外部 Compose 项目')" width="720px">
       <el-alert
         type="info"
         :closable="false"
         title="外部项目由 Docker CLI 创建，DockerPilot 无法确认其源文件位置，仅作只读展示。"
       />
       <el-table :data="externalProjects" border size="small" style="margin-top: 12px">
-        <el-table-column prop="name" label="项目名称" min-width="180" />
-        <el-table-column prop="workingDir" label="工作目录" min-width="300" show-overflow-tooltip />
-        <el-table-column prop="containerCount" label="容器数" width="90" />
+        <el-table-column prop="name" :label="t('ui.项目名称')" min-width="180" />
+        <el-table-column prop="workingDir" :label="t('ui.工作目录')" min-width="300" show-overflow-tooltip />
+        <el-table-column prop="containerCount" :label="t('ui.容器数')" width="90" />
       </el-table>
-      <el-empty v-if="externalProjects.length === 0" description="未识别到外部项目" />
+      <el-empty v-if="externalProjects.length === 0" :description="t('ui.暂无外部项目')" />
     </el-dialog>
 
     <el-dialog v-model="deleteVisible" title="删除 Compose 项目" width="480px">

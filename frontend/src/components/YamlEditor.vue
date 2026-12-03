@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 import { useThemeStore } from '../stores/theme'
+import { useI18n } from 'vue-i18n'
 
 ;(self as any).MonacoEnvironment = {
   getWorker() {
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const themeStore = useThemeStore()
+const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
@@ -91,7 +93,7 @@ onBeforeUnmount(() => {
     <div class="editor-toolbar">
       <span>Compose YAML</span>
       <el-button link type="primary" size="small" @click="fullscreen = !fullscreen">
-        {{ fullscreen ? '退出全屏' : '全屏编辑' }}
+        {{ fullscreen ? t('ui.退出全屏') : t('ui.全屏编辑') }}
       </el-button>
     </div>
     <div ref="container" class="editor-body"></div>

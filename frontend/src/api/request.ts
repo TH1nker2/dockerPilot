@@ -1,10 +1,19 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import i18n from '../i18n'
 
 const request = axios.create({
   baseURL: '/api/v1',
   timeout: 30000
 })
+
+function localizedMessage(code: number | undefined, fallback: string) {
+  if (code === undefined) {
+    return fallback
+  }
+  const key = `error.${code}`
+  return i18n.global.te(key) ? i18n.global.t(key) : fallback
+}
 
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('dockerpilot_token')
@@ -26,8 +35,9 @@ request.interceptors.response.use(
       window.location.href = '/login'
       return Promise.reject(new Error(body.message || '未登录'))
     }
-    ElMessage.error(body?.message || '请求失败')
-    return Promise.reject(new Error(body?.message || '请求失败'))
+    const message = localizedMessage(body?.code, body?.message || '请求失败')
+    ElMessage.error(message)
+    return Promise.reject(new Error(message))
   },
   (error) => {
     if (error.response?.status === 401) {

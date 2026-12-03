@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import YamlEditor from '../components/YamlEditor.vue'
 import YamlDiff from '../components/YamlDiff.vue'
 import {
@@ -27,6 +28,7 @@ import type { ContainerItem } from '../api/container'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const projectId = Number(route.params.id)
 
 const project = ref<ComposeProject | null>(null)
@@ -242,20 +244,20 @@ onBeforeUnmount(clearTaskTimer)
             </el-tag>
           </div>
           <div class="project-meta">
-            <span>服务数：{{ project.serviceCount }}</span>
-            <span>最后部署：{{ project.lastDeployedAt || '-' }}</span>
+            <span>{{ t('ui.服务数') }}: {{ project.serviceCount }}</span>
+            <span>{{ t('ui.最后部署') }}: {{ project.lastDeployedAt || '-' }}</span>
             <span class="dir">{{ project.projectDir }}</span>
           </div>
         </div>
         <div class="actions">
-          <el-button type="primary" @click="onSave">保存</el-button>
-          <el-button @click="onValidate">校验</el-button>
-          <el-button type="success" plain @click="onUp">部署</el-button>
-          <el-button @click="onStop">停止</el-button>
-          <el-button @click="onRestart">重启</el-button>
-          <el-button type="warning" plain @click="openDown">Down</el-button>
-          <el-button @click="onLogs">日志</el-button>
-          <el-button type="danger" plain @click="openDelete">删除</el-button>
+          <el-button type="primary" @click="onSave">{{ t('ui.保存') }}</el-button>
+          <el-button @click="onValidate">{{ t('ui.校验') }}</el-button>
+          <el-button type="success" plain @click="onUp">{{ t('ui.部署') }}</el-button>
+          <el-button @click="onStop">{{ t('ui.停止') }}</el-button>
+          <el-button @click="onRestart">{{ t('ui.重启') }}</el-button>
+          <el-button type="warning" plain @click="openDown">{{ t('ui.Down') }}</el-button>
+          <el-button @click="onLogs">{{ t('ui.日志') }}</el-button>
+          <el-button type="danger" plain @click="openDelete">{{ t('ui.删除') }}</el-button>
         </div>
       </div>
     </el-card>
@@ -264,26 +266,26 @@ onBeforeUnmount(clearTaskTimer)
       <el-col :span="17">
         <YamlEditor v-model="yamlText" height="600px" />
         <el-card class="env-card">
-          <template #header>.env 文件（可选）</template>
+          <template #header>{{ t('ui..env 文件（可选）') }}</template>
           <el-input v-model="envText" type="textarea" :rows="4" placeholder="每行 KEY=VALUE" />
         </el-card>
         <el-card class="containers-card">
-          <template #header>项目容器</template>
+          <template #header>{{ t('ui.项目容器') }}</template>
           <el-table :data="containers" border size="small">
-            <el-table-column prop="name" label="容器" min-width="200" show-overflow-tooltip />
-            <el-table-column label="状态" width="110">
+            <el-table-column prop="name" :label="t('ui.容器')" min-width="200" show-overflow-tooltip />
+            <el-table-column :label="t('ui.状态')" width="110">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.state === 'running' ? 'success' : 'info'">{{ row.state }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="status" label="状态详情" min-width="180" show-overflow-tooltip />
-            <el-table-column prop="ports" label="端口" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="status" :label="t('ui.状态详情')" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="ports" :label="t('ui.端口')" min-width="160" show-overflow-tooltip />
           </el-table>
         </el-card>
       </el-col>
       <el-col :span="7">
         <el-card>
-          <template #header>版本历史</template>
+          <template #header>{{ t('ui.版本历史') }}</template>
           <div v-if="versions.length === 0" class="muted">暂无版本</div>
           <div v-for="version in versions" :key="version.id" class="version-item">
             <div class="version-head">
@@ -292,29 +294,29 @@ onBeforeUnmount(clearTaskTimer)
             </div>
             <div class="version-time">{{ version.createdAt }}</div>
             <div class="version-actions">
-              <el-button link type="primary" size="small" @click="openDiff(version.versionNo)">查看 Diff</el-button>
-              <el-button link type="warning" size="small" @click="onRestore(version.versionNo)">恢复</el-button>
+              <el-button link type="primary" size="small" @click="openDiff(version.versionNo)">{{ t('ui.查看 Diff') }}</el-button>
+              <el-button link type="warning" size="small" @click="onRestore(version.versionNo)">{{ t('ui.恢复') }}</el-button>
             </div>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-dialog v-model="validationVisible" title="Compose 配置校验" width="640px">
+    <el-dialog v-model="validationVisible" :title="t('ui.Compose 配置校验')" width="640px">
       <template v-if="validation">
         <el-alert
           :type="validation.valid ? 'success' : 'error'"
           :closable="false"
-          :title="validation.valid ? '校验通过' : `校验失败（退出码 ${validation.exitCode}）`"
+          :title="validation.valid ? t('ui.校验通过') : `${t('ui.校验失败')} (${validation.exitCode})`"
         />
         <pre class="output-box">{{ validation.output || '无输出' }}</pre>
       </template>
       <template #footer>
-        <el-button @click="validationVisible = false">关闭</el-button>
+        <el-button @click="validationVisible = false">{{ t('ui.关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="taskVisible" title="任务进度" width="560px" @closed="onTaskClosed">
+    <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
           <el-tag :type="statusTag[currentTask.status] || 'info'">{{ currentTask.status }}</el-tag>
@@ -328,23 +330,23 @@ onBeforeUnmount(clearTaskTimer)
         <div v-if="currentTask.errorMsg" class="task-error">{{ currentTask.errorMsg }}</div>
       </template>
       <template #footer>
-        <el-button @click="taskVisible = false">关闭</el-button>
+        <el-button @click="taskVisible = false">{{ t('ui.关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="logsVisible" title="项目日志" width="72%">
+    <el-dialog v-model="logsVisible" :title="t('ui.项目日志')" width="72%">
       <pre class="output-box logs-box">{{ logsText || '暂无日志' }}</pre>
     </el-dialog>
 
-    <el-dialog v-model="diffVisible" title="版本 Diff（左侧：历史版本 / 右侧：当前内容）" width="86%">
+    <el-dialog v-model="diffVisible" :title="t('ui.版本 Diff')" width="86%">
       <YamlDiff :original="diffOriginal" :modified="diffModified" height="540px" />
       <template #footer>
-        <el-button @click="diffVisible = false">关闭</el-button>
-        <el-button type="warning" @click="onRestore(diffVersion)">恢复版本 v{{ diffVersion }}</el-button>
+        <el-button @click="diffVisible = false">{{ t('ui.关闭') }}</el-button>
+        <el-button type="warning" @click="onRestore(diffVersion)">{{ t('ui.恢复版本') }} v{{ diffVersion }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="downVisible" title="Down 项目" width="460px">
+    <el-dialog v-model="downVisible" :title="t('ui.Down')" width="460px">
       <el-alert
         type="warning"
         :closable="false"
@@ -352,12 +354,12 @@ onBeforeUnmount(clearTaskTimer)
       />
       <el-checkbox v-model="downRemoveVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
       <template #footer>
-        <el-button @click="downVisible = false">取消</el-button>
-        <el-button type="warning" @click="confirmDown">确认执行</el-button>
+        <el-button @click="downVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="warning" @click="confirmDown">{{ t('ui.确认执行') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="deleteVisible" title="删除 Compose 项目" width="480px">
+    <el-dialog v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
       <el-alert
         type="warning"
         :closable="false"
@@ -366,8 +368,8 @@ onBeforeUnmount(clearTaskTimer)
       <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
       <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">删除项目文件目录</el-checkbox>
       <template #footer>
-        <el-button @click="deleteVisible = false">取消</el-button>
-        <el-button type="danger" :loading="deleting" @click="confirmDelete">确认删除</el-button>
+        <el-button @click="deleteVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="danger" :loading="deleting" @click="confirmDelete">{{ t('ui.确认删除') }}</el-button>
       </template>
     </el-dialog>
   </div>

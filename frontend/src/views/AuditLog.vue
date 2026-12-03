@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { listAuditLogs, type AuditLog } from '../api/audit'
 import { downloadSystemLog, getSystemLogs } from '../api/log'
 
 const activeTab = ref('audit')
+const { t } = useI18n()
 const items = ref<AuditLog[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -67,41 +69,41 @@ onMounted(load)
 
 <template>
   <el-tabs v-model="activeTab">
-    <el-tab-pane label="审计日志" name="audit">
+    <el-tab-pane :label="t('ui.审计日志')" name="audit">
       <div>
     <div class="toolbar">
       <el-input
         v-model="module"
-        placeholder="按模块筛选（container/image/compose）"
+        :placeholder="t('ui.按模块筛选（container/image/compose）')"
         clearable
         style="width: 300px"
         @keyup.enter="refresh"
       />
-      <el-select v-model="result" placeholder="全部结果" clearable style="width: 160px" @change="refresh">
-        <el-option label="成功" value="SUCCESS" />
-        <el-option label="失败" value="FAILED" />
-        <el-option label="已接收" value="ACCEPTED" />
+        <el-select v-model="result" :placeholder="t('ui.全部结果')" clearable style="width: 160px" @change="refresh">
+          <el-option :label="t('ui.成功')" value="SUCCESS" />
+          <el-option :label="t('ui.失败')" value="FAILED" />
+          <el-option :label="t('ui.已接收')" value="ACCEPTED" />
       </el-select>
-      <el-input v-model="keyword" placeholder="按操作 / 对象 / 错误搜索" clearable style="width: 240px" @keyup.enter="refresh" />
-      <el-button type="primary" @click="refresh">查询</el-button>
-      <el-button @click="load">刷新</el-button>
+        <el-input v-model="keyword" :placeholder="t('ui.按操作 / 对象 / 错误搜索')" clearable style="width: 240px" @keyup.enter="refresh" />
+      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
+      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
-      <el-table-column prop="createdAt" label="时间" width="210" show-overflow-tooltip />
-      <el-table-column prop="module" label="模块" width="110" />
-      <el-table-column prop="operation" label="操作" width="130" />
-      <el-table-column prop="target" label="对象" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="paramsSummary" label="参数摘要" min-width="200" show-overflow-tooltip />
-      <el-table-column label="结果" width="100">
+        <el-table-column prop="createdAt" :label="t('ui.时间')" width="210" show-overflow-tooltip />
+        <el-table-column prop="module" :label="t('ui.模块')" width="110" />
+        <el-table-column prop="operation" :label="t('ui.操作')" width="130" />
+        <el-table-column prop="target" :label="t('ui.对象')" min-width="220" show-overflow-tooltip />
+        <el-table-column prop="paramsSummary" :label="t('ui.参数摘要')" min-width="200" show-overflow-tooltip />
+        <el-table-column :label="t('ui.结果')" width="100">
         <template #default="{ row }">
           <el-tag size="small" :type="resultTag[row.result] || 'info'">{{ row.result }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="耗时" width="100">
+        <el-table-column :label="t('ui.耗时')" width="100">
         <template #default="{ row }">{{ row.durationMs === null || row.durationMs === undefined ? '-' : row.durationMs + ' ms' }}</template>
       </el-table-column>
-      <el-table-column prop="errorMsg" label="失败原因" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="errorMsg" :label="t('ui.失败原因')" min-width="200" show-overflow-tooltip />
     </el-table>
 
     <el-pagination
@@ -116,16 +118,16 @@ onMounted(load)
     />
       </div>
     </el-tab-pane>
-    <el-tab-pane label="系统日志" name="system">
+    <el-tab-pane :label="t('ui.系统日志')" name="system">
       <div class="toolbar">
         <el-input-number v-model="systemLines" :min="10" :max="5000" :step="100" />
-        <el-input v-model="systemKeyword" placeholder="关键词筛选" clearable style="width: 240px" />
-        <el-button type="primary" @click="loadSystemLog">查询</el-button>
-        <el-button @click="loadSystemLog">刷新</el-button>
-        <el-button @click="onDownloadSystemLog">下载日志</el-button>
+        <el-input v-model="systemKeyword" :placeholder="t('ui.关键词筛选')" clearable style="width: 240px" />
+        <el-button type="primary" @click="loadSystemLog">{{ t('ui.查询') }}</el-button>
+        <el-button @click="loadSystemLog">{{ t('ui.刷新') }}</el-button>
+        <el-button @click="onDownloadSystemLog">{{ t('ui.下载日志') }}</el-button>
       </div>
       <div v-loading="systemLoading" class="log-box">
-        <pre>{{ systemLog || '暂无系统日志' }}</pre>
+        <pre>{{ systemLog || t('ui.暂无系统日志') }}</pre>
       </div>
     </el-tab-pane>
   </el-tabs>

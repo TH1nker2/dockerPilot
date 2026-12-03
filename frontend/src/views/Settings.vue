@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import {
   createBackup,
   downloadBackup,
@@ -16,6 +17,7 @@ import {
 } from '../api/system'
 
 const activeTab = ref('basic')
+const { t } = useI18n()
 const info = ref<SystemInfo | null>(null)
 const backups = ref<BackupInfo[]>([])
 const health = ref<HealthCheck[]>([])
@@ -107,16 +109,16 @@ onMounted(load)
 
 <template>
   <el-tabs v-model="activeTab">
-    <el-tab-pane label="基本设置" name="basic">
+    <el-tab-pane :label="t('ui.基本设置')" name="basic">
       <el-card>
         <el-form label-width="160px" style="max-width: 640px">
-          <el-form-item label="监控采样间隔（秒）">
+          <el-form-item :label="t('ui.监控采样间隔（秒）')">
             <el-input-number v-model="form.sampleSeconds" :min="3" :max="300" />
           </el-form-item>
-          <el-form-item label="监控历史保留（天）">
+          <el-form-item :label="t('ui.监控历史保留（天）')">
             <el-input-number v-model="form.retentionDays" :min="1" :max="365" />
           </el-form-item>
-          <el-form-item label="系统日志级别">
+          <el-form-item :label="t('ui.系统日志级别')">
             <el-select v-model="form.logLevel" style="width: 200px">
               <el-option label="DEBUG" value="DEBUG" />
               <el-option label="INFO" value="INFO" />
@@ -125,65 +127,65 @@ onMounted(load)
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="saving" @click="onSave">保存配置</el-button>
+            <el-button type="primary" :loading="saving" @click="onSave">{{ t('ui.保存配置') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
     </el-tab-pane>
 
-    <el-tab-pane label="系统信息" name="info">
+    <el-tab-pane :label="t('ui.系统信息')" name="info">
       <el-card>
         <el-descriptions v-if="info" :column="2" border>
-          <el-descriptions-item label="版本">{{ info.version }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.版本')">{{ info.version }}</el-descriptions-item>
           <el-descriptions-item label="Java">{{ info.javaVersion }}</el-descriptions-item>
-          <el-descriptions-item label="操作系统">{{ info.os }}</el-descriptions-item>
-          <el-descriptions-item label="架构">{{ info.arch }}</el-descriptions-item>
-          <el-descriptions-item label="数据目录">{{ info.dataDir }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.操作系统')">{{ info.os }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.架构')">{{ info.arch }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.数据目录')">{{ info.dataDir }}</el-descriptions-item>
           <el-descriptions-item label="Docker Host">{{ info.dockerHost }}</el-descriptions-item>
-          <el-descriptions-item label="服务器时间">{{ info.serverTime }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.服务器时间')">{{ info.serverTime }}</el-descriptions-item>
         </el-descriptions>
       </el-card>
     </el-tab-pane>
 
-    <el-tab-pane label="健康检查" name="health">
+    <el-tab-pane :label="t('ui.健康检查')" name="health">
       <el-card>
         <div class="toolbar">
-          <el-button type="primary" @click="loadHealth">刷新</el-button>
+          <el-button type="primary" @click="loadHealth">{{ t('ui.刷新') }}</el-button>
         </div>
         <el-table :data="health" border size="small">
-          <el-table-column prop="name" label="检查项" width="180" />
-          <el-table-column label="状态" width="100">
+          <el-table-column prop="name" :label="t('ui.检查项')" width="180" />
+          <el-table-column :label="t('ui.状态')" width="100">
             <template #default="{ row }">
               <el-tag :type="healthTag(row.status)" size="small">{{ row.status }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="message" label="说明" min-width="320" show-overflow-tooltip />
+          <el-table-column prop="message" :label="t('ui.说明')" min-width="320" show-overflow-tooltip />
         </el-table>
       </el-card>
     </el-tab-pane>
 
-    <el-tab-pane label="备份恢复" name="backup">
+    <el-tab-pane :label="t('ui.备份恢复')" name="backup">
       <el-card>
         <div class="toolbar">
-          <el-button type="primary" @click="onCreateBackup">创建备份</el-button>
+          <el-button type="primary" @click="onCreateBackup">{{ t('ui.创建备份') }}</el-button>
           <el-upload :show-file-list="false" :http-request="handleRestore" accept=".zip">
-            <el-button type="warning" plain>上传备份并恢复</el-button>
+            <el-button type="warning" plain>{{ t('ui.上传备份并恢复') }}</el-button>
           </el-upload>
           <span class="hint">上传恢复包后需重启 DockerPilot 才会生效。</span>
         </div>
         <el-table :data="backups" border size="small">
-          <el-table-column prop="name" label="备份文件" min-width="260" />
-          <el-table-column label="大小" width="120">
+          <el-table-column prop="name" :label="t('ui.备份文件')" min-width="260" />
+          <el-table-column :label="t('ui.大小')" width="120">
             <template #default="{ row }">{{ formatBytes(row.size) }}</template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="创建时间" min-width="220" />
-          <el-table-column label="操作" width="100">
+          <el-table-column prop="createdAt" :label="t('ui.创建时间')" min-width="220" />
+          <el-table-column :label="t('ui.操作')" width="100">
             <template #default="{ row }">
-              <el-button link type="primary" @click="onDownload(row)">下载</el-button>
+              <el-button link type="primary" @click="onDownload(row)">{{ t('ui.下载') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
-        <el-empty v-if="backups.length === 0" description="暂无备份" />
+        <el-empty v-if="backups.length === 0" :description="t('ui.暂无备份')" />
       </el-card>
     </el-tab-pane>
   </el-tabs>
