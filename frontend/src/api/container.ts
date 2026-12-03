@@ -1,0 +1,119 @@
+import request from './request'
+
+export interface ContainerItem {
+  id: string
+  name: string
+  image: string
+  state: string
+  status: string
+  created: number
+  ports: string
+  composeProject?: string
+}
+
+export interface PageResult<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface ContainerDetail {
+  id: string
+  name: string
+  image: string
+  imageId: string
+  state: string
+  running: boolean
+  created: string
+  env: string[]
+  cmd: string[]
+  entrypoint: string[]
+  ports: string[]
+  binds: string[]
+  networks: string[]
+  restartPolicy: string
+  privileged: boolean
+  healthStatus?: string
+}
+
+export function listContainers(params: {
+  search?: string
+  status?: string
+  page?: number
+  pageSize?: number
+}): Promise<PageResult<ContainerItem>> {
+  return request.get('/containers', { params })
+}
+
+export function getContainer(id: string): Promise<ContainerDetail> {
+  return request.get(`/containers/${id}`)
+}
+
+export function startContainer(id: string) {
+  return request.post(`/containers/${id}/start`)
+}
+
+export function stopContainer(id: string) {
+  return request.post(`/containers/${id}/stop`)
+}
+
+export function restartContainer(id: string) {
+  return request.post(`/containers/${id}/restart`)
+}
+
+export function pauseContainer(id: string) {
+  return request.post(`/containers/${id}/pause`)
+}
+
+export function resumeContainer(id: string) {
+  return request.post(`/containers/${id}/resume`)
+}
+
+export function removeContainer(id: string, force = true) {
+  return request.delete(`/containers/${id}`, { params: { force } })
+}
+
+export async function streamContainerLogs(
+  id: string,
+  onMessage: (text: string) => void
+): Promise<() => void> {
+  const token = localStorage.getItem('dockerpilot_token') || ''
+  const resp = await fetch(`/api/v1/containers/${id}/logs?tail=300&timestamps=true`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'text/event-stream'
+    }
+  })
+  if (!resp.ok || !resp.body) {
+    throw new Error(`日志请求失败: HTTP ${resp.status}`)
+  }
+  const reader = resp.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let stopped = false
+
+  ;(async function pump() {
+    while (!stopped) {
+      const { done, value } = await reader.read()
+      if (done) {
+        break
+      }
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''
+      for (const line of lines) {
+        if (line.startsWith('data:')) {
+          onMessage(line.slice(5).replace(/^\s/, ''))
+        }
+      }
+    }
+  })().catch(() => {
+    // 连接中断时静默处理
+  })
+
+  return () => {
+    stopped = true
+    reader.cancel().catch(() => {})
+  }
+}

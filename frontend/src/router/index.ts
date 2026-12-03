@@ -15,7 +15,7 @@ const router = createRouter({
       redirect: '/dashboard',
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue') },
-        { path: 'containers', component: () => import('../views/Placeholder.vue') },
+        { path: 'containers', component: () => import('../views/ContainerList.vue') },
         { path: 'images', component: () => import('../views/Placeholder.vue') },
         { path: 'compose', component: () => import('../views/Placeholder.vue') },
         { path: 'networks', component: () => import('../views/Placeholder.vue') },

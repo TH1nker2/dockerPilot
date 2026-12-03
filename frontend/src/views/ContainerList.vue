@@ -1,0 +1,246 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getContainer,
+  listContainers,
+  pauseContainer,
+  removeContainer,
+  restartContainer,
+  resumeContainer,
+  startContainer,
+  stopContainer,
+  streamContainerLogs,
+  type ContainerDetail,
+  type ContainerItem
+} from '../api/container'
+
+const items = ref<ContainerItem[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const search = ref('')
+const status = ref('')
+const loading = ref(false)
+
+const detail = ref<ContainerDetail | null>(null)
+const detailVisible = ref(false)
+
+const logsVisible = ref(false)
+const logsLoading = ref(false)
+const logsText = ref('')
+const logsContainer = ref<HTMLElement | null>(null)
+let stopLogs: (() => void) | null = null
+
+const stateTag: Record<string, string> = {
+  running: 'success',
+  exited: 'info',
+  created: 'info',
+  paused: 'warning',
+  restarting: 'warning',
+  dead: 'danger'
+}
+
+async function load() {
+  loading.value = true
+  try {
+    const data = await listContainers({
+      search: search.value || undefined,
+      status: status.value || undefined,
+      page: page.value,
+      pageSize: pageSize.value
+    })
+    items.value = data.items
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+function refresh() {
+  page.value = 1
+  load()
+}
+
+async function act(id: string, fn: () => Promise<unknown>, label: string, confirm?: string) {
+  if (confirm) {
+    try {
+      await ElMessageBox.confirm(confirm, '危险操作确认', {
+        type: 'warning',
+        confirmButtonText: '确认',
+        cancelButtonText: '取消'
+      })
+    } catch {
+      return
+    }
+  }
+  await fn()
+  ElMessage.success(`${label}成功`)
+  load()
+}
+
+function onStart(row: ContainerItem) {
+  act(row.id, () => startContainer(row.id), '启动')
+}
+function onStop(row: ContainerItem) {
+  act(row.id, () => stopContainer(row.id), '停止', `确定要停止容器 ${row.name} 吗？`)
+}
+function onRestart(row: ContainerItem) {
+  act(row.id, () => restartContainer(row.id), '重启')
+}
+function onPause(row: ContainerItem) {
+  act(row.id, () => pauseContainer(row.id), '暂停')
+}
+function onResume(row: ContainerItem) {
+  act(row.id, () => resumeContainer(row.id), '恢复')
+}
+function onRemove(row: ContainerItem) {
+  act(row.id, () => removeContainer(row.id, true), '删除', `确定要强制删除容器 ${row.name} 吗？该操作不可恢复。`)
+}
+
+async function onDetail(row: ContainerItem) {
+  detail.value = await getContainer(row.id)
+  detailVisible.value = true
+}
+
+async function onLogs(row: ContainerItem) {
+  logsVisible.value = true
+  logsLoading.value = true
+  logsText.value = ''
+  stopLogs = await streamContainerLogs(row.id, (text) => {
+    logsText.value += text + '\n'
+  })
+  logsLoading.value = false
+}
+
+function closeLogs() {
+  if (stopLogs) {
+    stopLogs()
+    stopLogs = null
+  }
+  logsVisible.value = false
+}
+
+function formatCreated(ts: number) {
+  return new Date(ts * 1000).toLocaleString()
+}
+
+onMounted(load)
+onBeforeUnmount(closeLogs)
+</script>
+
+<template>
+  <div>
+    <div class="toolbar">
+      <el-input v-model="search" placeholder="按名称 / ID / 镜像搜索" clearable style="width: 260px" @keyup.enter="refresh" />
+      <el-select v-model="status" placeholder="全部状态" clearable style="width: 160px" @change="refresh">
+        <el-option label="运行中" value="running" />
+        <el-option label="已退出" value="exited" />
+        <el-option label="已创建" value="created" />
+        <el-option label="已暂停" value="paused" />
+        <el-option label="重启中" value="restarting" />
+      </el-select>
+      <el-button type="primary" @click="refresh">查询</el-button>
+      <el-button @click="load">刷新</el-button>
+    </div>
+
+    <el-table v-loading="loading" :data="items" border stripe>
+      <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
+      <el-table-column label="状态" width="110">
+        <template #default="{ row }">
+          <el-tag :type="stateTag[row.state] || 'info'" size="small">{{ row.state }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="image" label="镜像" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="ports" label="端口" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="composeProject" label="Compose 项目" width="140" show-overflow-tooltip />
+      <el-table-column label="创建时间" width="170">
+        <template #default="{ row }">{{ formatCreated(row.created) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="340" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="onDetail(row)">详情</el-button>
+          <el-button link type="primary" @click="onLogs(row)">日志</el-button>
+          <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">启动</el-button>
+          <el-button v-else link type="warning" @click="onStop(row)">停止</el-button>
+          <el-button link type="primary" @click="onRestart(row)">重启</el-button>
+          <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">暂停</el-button>
+          <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">恢复</el-button>
+          <el-button link type="danger" @click="onRemove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-pagination
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      class="pagination"
+      layout="total, sizes, prev, pager, next"
+      :total="total"
+      :page-sizes="[10, 20, 50, 100]"
+      @current-change="load"
+      @size-change="refresh"
+    />
+
+    <el-drawer v-model="detailVisible" title="容器详情" size="45%">
+      <template v-if="detail">
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
+          <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
+          <el-descriptions-item label="镜像">{{ detail.image }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ detail.state }}</el-descriptions-item>
+          <el-descriptions-item label="重启策略">{{ detail.restartPolicy }}</el-descriptions-item>
+          <el-descriptions-item label="特权模式">{{ detail.privileged ? '是' : '否' }}</el-descriptions-item>
+          <el-descriptions-item label="端口">{{ detail.ports.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="挂载">{{ detail.binds.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="网络">{{ detail.networks.join(', ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="命令">{{ detail.cmd.join(' ') || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="环境变量">
+            <div v-for="e in detail.env" :key="e" class="env-line">{{ e }}</div>
+            <span v-if="!detail.env || detail.env.length === 0">-</span>
+          </el-descriptions-item>
+        </el-descriptions>
+      </template>
+    </el-drawer>
+
+    <el-dialog v-model="logsVisible" title="容器日志" width="70%" @closed="closeLogs">
+      <div v-loading="logsLoading" ref="logsContainer" class="logs-box">
+        <pre>{{ logsText || '暂无日志输出' }}</pre>
+      </div>
+      <template #footer>
+        <el-button @click="logsVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+.logs-box {
+  height: 420px;
+  overflow: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 6px;
+  padding: 12px;
+}
+.logs-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.env-line {
+  font-size: 12px;
+  line-height: 1.6;
+}
+</style>
