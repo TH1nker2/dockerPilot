@@ -88,6 +88,18 @@ public class ContainerService {
         return items;
     }
 
+    public List<ContainerListItem> listByComposeProject(String projectName) {
+        List<Container> containers = run(() -> clientFactory.getClient().listContainersCmd().withShowAll(true).exec());
+        List<ContainerListItem> items = new ArrayList<>();
+        for (Container c : containers) {
+            String project = c.getLabels() == null ? null : c.getLabels().get("com.docker.compose.project");
+            if (projectName != null && projectName.equals(project)) {
+                items.add(toItem(c));
+            }
+        }
+        return items;
+    }
+
     private ContainerListItem toItem(Container c) {
         String name = first(c.getNames());
         name = name.startsWith("/") ? name.substring(1) : name;

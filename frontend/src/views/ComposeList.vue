@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  createProject,
+  deleteProject,
+  listProjects,
+  type ComposeProject
+} from '../api/compose'
+
+const router = useRouter()
+const items = ref<ComposeProject[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const search = ref('')
+const loading = ref(false)
+
+const createVisible = ref(false)
+const creating = ref(false)
+const createForm = ref({
+  name: '',
+  description: '',
+  yaml: '',
+  env: ''
+})
+
+const deleteVisible = ref(false)
+const deleteTarget = ref<ComposeProject | null>(null)
+const deleteOptions = ref({ removeVolumes: false, deleteFiles: true })
+const deleting = ref(false)
+
+const defaultYaml = `services:
+  app:
+    image: alpine:3.20
+    command: ["sh", "-c", "echo hello; sleep 300"]
+    restart: "no"
+`
+
+async function load() {
+  loading.value = true
+  try {
+    const data = await listProjects({
+      search: search.value || undefined,
+      page: page.value,
+      pageSize: pageSize.value
+    })
+    items.value = data.items
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+function refresh() {
+  page.value = 1
+  load()
+}
+
+function openCreate() {
+  createForm.value = { name: '', description: '', yaml: defaultYaml, env: '' }
+  createVisible.value = true
+}
+
+async function onCreate() {
+  if (!createForm.value.name.trim()) {
+    ElMessage.warning('请输入项目名称')
+    return
+  }
+  if (!createForm.value.yaml.trim()) {
+    ElMessage.warning('请输入 Compose YAML')
+    return
+  }
+  creating.value = true
+  try {
+    const project = await createProject({
+      name: createForm.value.name.trim(),
+      description: createForm.value.description,
+      yaml: createForm.value.yaml,
+      env: createForm.value.env
+    })
+    ElMessage.success('项目创建成功')
+    createVisible.value = false
+    router.push(`/compose/${project.id}`)
+  } finally {
+    creating.value = false
+  }
+}
+
+function goDetail(project: ComposeProject) {
+  router.push(`/compose/${project.id}`)
+}
+
+function openDelete(project: ComposeProject) {
+  deleteTarget.value = project
+  deleteOptions.value = { removeVolumes: false, deleteFiles: true }
+  deleteVisible.value = true
+}
+
+async function confirmDelete() {
+  if (!deleteTarget.value) {
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `将停止并删除项目 ${deleteTarget.value.projectName} 的容器和网络，该操作不可恢复，是否继续？`,
+      '危险操作确认',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  deleting.value = true
+  try {
+    await deleteProject(
+      deleteTarget.value.id,
+      deleteOptions.value.removeVolumes,
+      deleteOptions.value.deleteFiles
+    )
+    ElMessage.success('项目已删除')
+    deleteVisible.value = false
+    load()
+  } finally {
+    deleting.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div>
+    <div class="toolbar">
+      <el-input
+        v-model="search"
+        placeholder="按项目名 / 描述搜索"
+        clearable
+        style="width: 260px"
+        @keyup.enter="refresh"
+      />
+      <el-button type="primary" @click="refresh">查询</el-button>
+      <el-button @click="load">刷新</el-button>
+      <el-button type="primary" plain @click="openCreate">创建项目</el-button>
+    </div>
+
+    <el-table v-loading="loading" :data="items" border stripe>
+      <el-table-column label="项目名称" min-width="180">
+        <template #default="{ row }">
+          <el-link type="primary" @click="goDetail(row)">{{ row.projectName }}</el-link>
+        </template>
+      </el-table-column>
+      <el-table-column prop="description" label="描述" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="serviceCount" label="服务数" width="90" />
+      <el-table-column label="来源" width="110">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.source === 'CREATED' ? 'success' : 'info'">{{ row.source }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="lastDeployedAt" label="最后部署" width="210" show-overflow-tooltip />
+      <el-table-column prop="updatedAt" label="更新时间" width="210" show-overflow-tooltip />
+      <el-table-column label="操作" width="160" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="goDetail(row)">打开</el-button>
+          <el-button link type="danger" @click="openDelete(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-pagination
+      v-model:current-page="page"
+      v-model:page-size="pageSize"
+      class="pagination"
+      layout="total, sizes, prev, pager, next"
+      :total="total"
+      :page-sizes="[10, 20, 50, 100]"
+      @current-change="load"
+      @size-change="refresh"
+    />
+
+    <el-dialog v-model="createVisible" title="创建 Compose 项目" width="720px">
+      <el-form label-width="100px">
+        <el-form-item label="项目名称" required>
+          <el-input v-model="createForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
+        </el-form-item>
+        <el-form-item label="项目描述">
+          <el-input v-model="createForm.description" />
+        </el-form-item>
+        <el-form-item label="Compose YAML" required>
+          <el-input v-model="createForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
+        </el-form-item>
+        <el-form-item label=".env 文件">
+          <el-input v-model="createForm.env" type="textarea" :rows="4" placeholder="可选，每行 KEY=VALUE" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">取消</el-button>
+        <el-button type="primary" :loading="creating" @click="onCreate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="deleteVisible" title="删除 Compose 项目" width="480px">
+      <el-alert
+        type="warning"
+        :closable="false"
+        title="将执行 compose down，删除项目容器和网络；持久化数据卷默认保留。"
+      />
+      <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
+      <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">删除项目文件目录</el-checkbox>
+      <template #footer>
+        <el-button @click="deleteVisible = false">取消</el-button>
+        <el-button type="danger" :loading="deleting" @click="confirmDelete">确认删除</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.pagination {
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+.yaml-textarea :deep(textarea) {
+  font-family: Consolas, Monaco, monospace;
+}
+.delete-option {
+  display: block;
+  margin-top: 14px;
+}
+</style>
