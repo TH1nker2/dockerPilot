@@ -10,11 +10,14 @@ import com.dockerpilot.docker.container.ContainerService;
 import com.dockerpilot.task.TaskService;
 import com.dockerpilot.task.entity.SysTask;
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.async.ResultCallback;
+import com.github.dockerjava.api.command.BuildImageCmd;
 import com.github.dockerjava.api.command.InspectImageResponse;
 import com.github.dockerjava.api.command.SaveImagesCmd;
 import com.github.dockerjava.api.exception.DockerException;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Image;
+import com.github.dockerjava.api.model.BuildResponseItem;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -34,6 +37,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Service
 public class ImageService {
@@ -221,6 +226,50 @@ public class ImageService {
             }
             context.setResult("export-" + task.getId() + ".tar");
             context.progress(100, "导出完成");
+        });
+        return task;
+    }
+
+    public SysTask buildImage(MultipartFile context, String tag, String dockerfile) throws IOException {
+        if (context == null || context.isEmpty()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "请选择构建上下文 tar 文件");
+        }
+        if (tag == null || tag.isBlank()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "请填写镜像名称和 Tag");
+        }
+        SysTask task = taskService.create("IMAGE_BUILD", "构建镜像: " + tag, tag);
+        auditService.record("image", "build", tag, "taskId=" + task.getId(), "ACCEPTED", null, 0);
+        Path tar = tempDir.resolve("build-" + task.getId() + ".tar");
+        context.transferTo(tar);
+        taskService.runAsync(task.getId(), ctx -> {
+            StringBuilder output = new StringBuilder();
+            AtomicReference<String> error = new AtomicReference<>();
+            try (InputStream in = Files.newInputStream(tar)) {
+                BuildImageCmd command = clientFactory.getClient().buildImageCmd(in)
+                        .withTags(Set.of(tag))
+                        .withPull(false);
+                if (dockerfile != null && !dockerfile.isBlank()) {
+                    command.withDockerfilePath(dockerfile);
+                }
+                command.exec(new ResultCallback.Adapter<BuildResponseItem>() {
+                    @Override
+                    public void onNext(BuildResponseItem item) {
+                        if (item.getStream() != null) {
+                            output.append(item.getStream());
+                            ctx.progress(Math.min(90, 10 + output.length() / 500));
+                        }
+                        if (item.getError() != null) {
+                            error.set(item.getError());
+                        }
+                    }
+                }).awaitCompletion();
+            } finally {
+                Files.deleteIfExists(tar);
+            }
+            if (error.get() != null) {
+                throw new BusinessException(ErrorCode.DOCKER_UNAVAILABLE, error.get());
+            }
+            ctx.progress(100, "构建完成");
         });
         return task;
     }

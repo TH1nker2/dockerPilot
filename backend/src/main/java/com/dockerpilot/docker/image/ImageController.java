@@ -83,6 +83,13 @@ public class ImageController {
         return ApiResponse.ok(imageService.exportImages(request.getImages()));
     }
 
+    @PostMapping(value = "/build", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<SysTask> build(@RequestParam("file") MultipartFile file,
+                                      @RequestParam String tag,
+                                      @RequestParam(required = false) String dockerfile) throws IOException {
+        return ApiResponse.ok(imageService.buildImage(file, tag, dockerfile));
+    }
+
     @GetMapping("/export/{taskId}/download")
     public ResponseEntity<Resource> download(@PathVariable Long taskId) throws IOException {
         return imageService.download(taskId);

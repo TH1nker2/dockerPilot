@@ -72,6 +72,18 @@ export function exportImages(images: string[]): Promise<SysTask> {
   return request.post('/images/export', { images })
 }
 
+export function buildImage(file: File, tag: string, dockerfile?: string): Promise<SysTask> {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('tag', tag)
+  if (dockerfile) {
+    formData.append('dockerfile', dockerfile)
+  }
+  return request.post('/images/build', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
+
 export async function downloadExport(taskId: number, filename?: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''
   const resp = await fetch(`/api/v1/images/export/${taskId}/download`, {

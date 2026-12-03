@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  buildImage,
   downloadExport,
   exportImages,
   getImage,
@@ -47,6 +48,10 @@ const taskVisible = ref(false)
 const currentTask = ref<SysTask | null>(null)
 const importing = ref(false)
 const uploadPercent = ref(0)
+const buildVisible = ref(false)
+const building = ref(false)
+const buildFile = ref<File | null>(null)
+const buildForm = ref({ tag: '', dockerfile: 'Dockerfile' })
 let taskTimer: number | null = null
 
 const statusTag: Record<string, string> = {
@@ -191,6 +196,32 @@ async function handleUpload(options: any) {
   }
 }
 
+function openBuild() {
+  buildFile.value = null
+  buildForm.value = { tag: '', dockerfile: 'Dockerfile' }
+  buildVisible.value = true
+}
+
+function handleBuildFile(options: any) {
+  buildFile.value = options.file as File
+  options.onSuccess?.({})
+}
+
+async function onBuild() {
+  if (!buildFile.value || !buildForm.value.tag.trim()) {
+    ElMessage.warning('请填写镜像名称并选择构建上下文 tar')
+    return
+  }
+  building.value = true
+  try {
+    const task = await buildImage(buildFile.value, buildForm.value.tag.trim(), buildForm.value.dockerfile)
+    buildVisible.value = false
+    openTask(task)
+  } finally {
+    building.value = false
+  }
+}
+
 async function openTask(task: SysTask) {
   currentTask.value = task
   taskVisible.value = true
@@ -277,6 +308,7 @@ onBeforeUnmount(clearTaskTimer)
       <el-button type="primary" @click="refresh">查询</el-button>
       <el-button @click="load">刷新</el-button>
       <el-button type="primary" plain @click="pullVisible = true">拉取镜像</el-button>
+      <el-button type="primary" plain @click="openBuild">构建镜像</el-button>
       <el-upload :show-file-list="false" :http-request="handleUpload" accept=".tar">
         <el-button type="primary" plain>导入镜像</el-button>
       </el-upload>
@@ -373,6 +405,32 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
+    <el-dialog v-model="buildVisible" title="构建镜像" width="520px">
+      <el-form label-width="110px">
+        <el-form-item label="镜像名称">
+          <el-input v-model="buildForm.tag" placeholder="例如 dockerpilot/my-app:1.0.0" />
+        </el-form-item>
+        <el-form-item label="Dockerfile">
+          <el-input v-model="buildForm.dockerfile" placeholder="Dockerfile" />
+        </el-form-item>
+        <el-form-item label="构建上下文">
+          <el-upload :show-file-list="false" :http-request="handleBuildFile" accept=".tar">
+            <el-button>选择上下文 tar</el-button>
+          </el-upload>
+          <span v-if="buildFile" class="file-name">{{ buildFile.name }}</span>
+        </el-form-item>
+        <el-alert
+          type="info"
+          :closable="false"
+          title="离线构建不会自动拉取基础镜像，请确保基础镜像已存在于本地。"
+        />
+      </el-form>
+      <template #footer>
+        <el-button @click="buildVisible = false">取消</el-button>
+        <el-button type="primary" :loading="building" @click="onBuild">开始构建</el-button>
+      </template>
+    </el-dialog>
+
     <el-drawer v-model="detailVisible" title="镜像详情" size="45%">
       <template v-if="detail">
         <el-descriptions :column="1" border>
@@ -438,6 +496,11 @@ onBeforeUnmount(clearTaskTimer)
 }
 .muted {
   color: var(--dp-text-muted);
+}
+.file-name {
+  margin-left: 10px;
+  color: var(--dp-text-secondary);
+  font-size: 12px;
 }
 .upload-progress {
   display: flex;
