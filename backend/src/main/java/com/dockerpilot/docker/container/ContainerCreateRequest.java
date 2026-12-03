@@ -17,6 +17,9 @@ public class ContainerCreateRequest {
     private String network;
     private String restartPolicy = "no";
     private Boolean privileged = false;
+    private List<String> dns;
+    private Double cpuLimit;
+    private Long memoryLimit;
 
     public String getImage() {
         return image;
@@ -96,5 +99,29 @@ public class ContainerCreateRequest {
 
     public void setPrivileged(Boolean privileged) {
         this.privileged = privileged;
+    }
+
+    public List<String> getDns() {
+        return dns;
+    }
+
+    public void setDns(List<String> dns) {
+        this.dns = dns;
+    }
+
+    public Double getCpuLimit() {
+        return cpuLimit;
+    }
+
+    public void setCpuLimit(Double cpuLimit) {
+        this.cpuLimit = cpuLimit;
+    }
+
+    public Long getMemoryLimit() {
+        return memoryLimit;
+    }
+
+    public void setMemoryLimit(Long memoryLimit) {
+        this.memoryLimit = memoryLimit;
     }
 }

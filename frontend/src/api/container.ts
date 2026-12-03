@@ -61,6 +61,9 @@ export interface ContainerCreatePayload {
   network?: string
   restartPolicy?: string
   privileged?: boolean
+  dns?: string[]
+  cpuLimit?: number
+  memoryLimit?: number
 }
 
 export function createContainer(payload: ContainerCreatePayload): Promise<{ id: string }> {

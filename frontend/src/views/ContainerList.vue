@@ -45,7 +45,10 @@ const createForm = ref({
   bindsText: '',
   network: '',
   restartPolicy: 'no',
-  privileged: false
+  privileged: false,
+  dnsText: '',
+  cpuLimit: null as number | null,
+  memoryLimitMb: null as number | null
 })
 
 const logsVisible = ref(false)
@@ -97,7 +100,10 @@ function openCreate() {
     bindsText: '',
     network: '',
     restartPolicy: 'no',
-    privileged: false
+    privileged: false,
+    dnsText: '',
+    cpuLimit: null,
+    memoryLimitMb: null
   }
   createVisible.value = true
 }
@@ -126,7 +132,10 @@ async function onCreate() {
       binds: splitLines(createForm.value.bindsText),
       network: createForm.value.network || undefined,
       restartPolicy: createForm.value.restartPolicy,
-      privileged: createForm.value.privileged
+      privileged: createForm.value.privileged,
+      dns: splitLines(createForm.value.dnsText),
+      cpuLimit: createForm.value.cpuLimit || undefined,
+      memoryLimit: createForm.value.memoryLimitMb ? createForm.value.memoryLimitMb * 1024 * 1024 : undefined
     })
     ElMessage.success('容器创建成功')
     createVisible.value = false
@@ -134,6 +143,36 @@ async function onCreate() {
   } finally {
     creating.value = false
   }
+}
+
+function onRecreate() {
+  if (!detail.value) {
+    return
+  }
+  const d = detail.value
+  createForm.value = {
+    image: d.image,
+    name: `${d.name}-copy`,
+    command: (d.cmd || []).join(' '),
+    entrypoint: (d.entrypoint || []).join(' '),
+    envText: (d.env || []).join('\n'),
+    portsText: (d.ports || [])
+      .map((port) => {
+        const match = port.match(/:(\d+)->(\d+)\/(\w+)/)
+        return match ? `${match[1]}:${match[2]}/${match[3]}` : ''
+      })
+      .filter(Boolean)
+      .join('\n'),
+    bindsText: (d.binds || []).join('\n'),
+    network: d.networks && d.networks.length > 0 ? d.networks[0] : '',
+    restartPolicy: d.restartPolicy || 'no',
+    privileged: Boolean(d.privileged),
+    dnsText: '',
+    cpuLimit: null,
+    memoryLimitMb: null
+  }
+  detailVisible.value = false
+  createVisible.value = true
 }
 
 async function act(fn: () => Promise<unknown>, label: string, confirm?: string) {
@@ -336,6 +375,15 @@ onBeforeUnmount(closeLogs)
         <el-form-item label="特权模式">
           <el-switch v-model="createForm.privileged" />
         </el-form-item>
+        <el-form-item label="DNS">
+          <el-input v-model="createForm.dnsText" type="textarea" :rows="2" placeholder="每行一个，例如 8.8.8.8" />
+        </el-form-item>
+        <el-form-item label="CPU 限制">
+          <el-input-number v-model="createForm.cpuLimit" :min="0" :step="0.1" placeholder="核数，例如 1.5" />
+        </el-form-item>
+        <el-form-item label="内存限制（MB）">
+          <el-input-number v-model="createForm.memoryLimitMb" :min="0" :step="64" placeholder="例如 512" />
+        </el-form-item>
         <el-alert
           type="warning"
           :closable="false"
@@ -361,6 +409,9 @@ onBeforeUnmount(closeLogs)
     </el-dialog>
 
     <el-drawer v-model="detailVisible" title="容器详情" size="45%">
+      <div class="drawer-actions">
+        <el-button type="primary" plain @click="onRecreate">克隆 / 重建</el-button>
+      </div>
       <template v-if="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="名称">{{ detail.name }}</el-descriptions-item>
@@ -429,5 +480,8 @@ onBeforeUnmount(closeLogs)
 .env-line {
   font-size: 12px;
   line-height: 1.6;
+}
+.drawer-actions {
+  margin-bottom: 12px;
 }
 </style>

@@ -204,6 +204,15 @@ public class ContainerService {
                 .withBinds(binds)
                 .withRestartPolicy(RestartPolicy.parse(req.getRestartPolicy() == null ? "no" : req.getRestartPolicy()))
                 .withPrivileged(Boolean.TRUE.equals(req.getPrivileged()));
+        if (req.getDns() != null && !req.getDns().isEmpty()) {
+            hostConfig.withDns(req.getDns());
+        }
+        if (req.getCpuLimit() != null && req.getCpuLimit() > 0) {
+            hostConfig.withNanoCPUs((long) (req.getCpuLimit() * 1_000_000_000L));
+        }
+        if (req.getMemoryLimit() != null && req.getMemoryLimit() > 0) {
+            hostConfig.withMemory(req.getMemoryLimit());
+        }
         cmd.withHostConfig(hostConfig);
         CreateContainerResponse response = run(cmd::exec);
         return response.getId();
