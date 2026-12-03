@@ -30,6 +30,9 @@ dockerpilot:
     container-id: ${DOCKERPILOT_SELF_CONTAINER_ID:}
     container-name: ${DOCKERPILOT_SELF_CONTAINER_NAME:}
     compose-project: ${DOCKERPILOT_SELF_COMPOSE_PROJECT:}
+  monitor:
+    sample-interval-ms: ${MONITOR_SAMPLE_INTERVAL_MS:10000}
+    retention-days: ${MONITOR_RETENTION_DAYS:7}
   docker:
     host: ${DOCKER_HOST:unix:///var/run/docker.sock}
   jwt:
