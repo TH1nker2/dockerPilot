@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { listTasks, type SysTask } from '../api/task'
 import { downloadExport } from '../api/image'
 
@@ -11,6 +12,7 @@ const pageSize = ref(20)
 const status = ref('')
 const loading = ref(false)
 const autoRefresh = ref(true)
+const { t } = useI18n()
 let timer: number | null = null
 
 const statusTag: Record<string, string> = {
@@ -78,28 +80,28 @@ onBeforeUnmount(stopTimer)
 <template>
   <div>
     <div class="toolbar">
-      <el-select v-model="status" placeholder="全部状态" clearable style="width: 160px" @change="refresh">
-        <el-option label="等待中" value="PENDING" />
-        <el-option label="执行中" value="RUNNING" />
-        <el-option label="成功" value="SUCCESS" />
-        <el-option label="失败" value="FAILED" />
-        <el-option label="已取消" value="CANCELLED" />
+      <el-select v-model="status" :placeholder="t('ui.全部状态')" clearable style="width: 160px" @change="refresh">
+        <el-option :label="t('ui.等待中')" value="PENDING" />
+        <el-option :label="t('ui.执行中')" value="RUNNING" />
+        <el-option :label="t('ui.成功')" value="SUCCESS" />
+        <el-option :label="t('ui.失败')" value="FAILED" />
+        <el-option :label="t('ui.已取消')" value="CANCELLED" />
       </el-select>
-      <el-button type="primary" @click="refresh">查询</el-button>
-      <el-button @click="load">刷新</el-button>
-      <el-switch v-model="autoRefresh" active-text="自动刷新" @change="onAutoRefreshChange" />
+      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
+      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      <el-switch v-model="autoRefresh" :active-text="t('ui.自动刷新')" @change="onAutoRefreshChange" />
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="taskType" label="类型" width="150" />
-      <el-table-column prop="taskName" label="任务" min-width="220" show-overflow-tooltip />
-      <el-table-column label="状态" width="100">
+      <el-table-column prop="id" :label="t('ui.ID')" width="70" />
+      <el-table-column prop="taskType" :label="t('ui.类型')" width="150" />
+      <el-table-column prop="taskName" :label="t('ui.任务')" min-width="220" show-overflow-tooltip />
+      <el-table-column :label="t('ui.状态')" width="100">
         <template #default="{ row }">
           <el-tag :type="statusTag[row.status] || 'info'" size="small">{{ row.status }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="进度" width="160">
+      <el-table-column :label="t('ui.进度')" width="160">
         <template #default="{ row }">
           <el-progress
             :percentage="row.progress || 0"
@@ -108,9 +110,9 @@ onBeforeUnmount(stopTimer)
           />
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="创建时间" width="210" show-overflow-tooltip />
-      <el-table-column prop="output" label="输出" min-width="180" show-overflow-tooltip />
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column prop="createdAt" :label="t('ui.创建时间')" width="210" show-overflow-tooltip />
+      <el-table-column prop="output" :label="t('ui.输出')" min-width="180" show-overflow-tooltip />
+      <el-table-column :label="t('ui.操作')" width="120" fixed="right">
         <template #default="{ row }">
           <el-button
             v-if="row.taskType === 'IMAGE_EXPORT' && row.status === 'SUCCESS'"
@@ -118,7 +120,7 @@ onBeforeUnmount(stopTimer)
             type="primary"
             @click="onDownload(row)"
           >
-            下载
+            {{ t('ui.下载') }}
           </el-button>
           <span v-else class="muted">-</span>
         </template>

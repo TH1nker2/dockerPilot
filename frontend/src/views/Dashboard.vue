@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { getDashboardSummary, type DashboardSummary } from '../api/dashboard'
 
 const router = useRouter()
+const { t } = useI18n()
 const summary = ref<DashboardSummary | null>(null)
 const loading = ref(false)
 const lastUpdated = ref('')
@@ -12,12 +14,12 @@ let timer: number | null = null
 const statCards = computed(() => {
   const data = summary.value
   return [
-    { label: '容器总数', value: data?.containerTotal ?? 0, color: '#409eff' },
-    { label: '运行中', value: data?.containersRunning ?? 0, color: '#67c23a' },
-    { label: '已停止', value: data?.containersStopped ?? 0, color: '#909399' },
-    { label: '镜像', value: data?.imageCount ?? 0, color: '#409eff' },
-    { label: '网络', value: data?.networkCount ?? 0, color: '#e6a23c' },
-    { label: '数据卷', value: data?.volumeCount ?? 0, color: '#e6a23c' }
+    { label: t('ui.容器总数'), value: data?.containerTotal ?? 0, color: '#409eff' },
+    { label: t('ui.运行中'), value: data?.containersRunning ?? 0, color: '#67c23a' },
+    { label: t('ui.已停止'), value: data?.containersStopped ?? 0, color: '#909399' },
+    { label: t('ui.镜像'), value: data?.imageCount ?? 0, color: '#409eff' },
+    { label: t('ui.网络'), value: data?.networkCount ?? 0, color: '#e6a23c' },
+    { label: t('ui.数据卷'), value: data?.volumeCount ?? 0, color: '#e6a23c' }
   ]
 })
 
@@ -93,45 +95,45 @@ onBeforeUnmount(() => {
         <el-card>
           <template #header>
             <div class="card-header">
-              <span>Docker Engine</span>
+              <span>{{ t('ui.Docker Engine') }}</span>
               <el-tag :type="summary?.connected ? 'success' : 'danger'">
-                {{ summary?.connected ? '已连接' : '连接异常' }}
+                {{ summary?.connected ? t('ui.已连接') : t('ui.连接异常') }}
               </el-tag>
             </div>
           </template>
           <el-descriptions :column="2" border size="small">
-            <el-descriptions-item label="Engine">{{ summary?.engineVersion || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="API">{{ summary?.apiVersion || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="操作系统">{{ summary?.osType || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="系统版本">{{ summary?.osVersion || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="架构">{{ summary?.architecture || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="内核">{{ summary?.kernelVersion || 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="CPU 核数">{{ summary?.cpuCount ?? 'N/A' }}</el-descriptions-item>
-            <el-descriptions-item label="刷新时间">{{ lastUpdated || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.Engine')">{{ summary?.engineVersion || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.API')">{{ summary?.apiVersion || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.操作系统')">{{ summary?.osType || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.系统版本')">{{ summary?.osVersion || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.架构')">{{ summary?.architecture || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.内核')">{{ summary?.kernelVersion || 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.CPU 核数')">{{ summary?.cpuCount ?? 'N/A' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('ui.刷新时间')">{{ lastUpdated || 'N/A' }}</el-descriptions-item>
           </el-descriptions>
           <div v-if="summary?.error" class="error-text">{{ summary.error }}</div>
         </el-card>
       </el-col>
       <el-col :xs="24" :md="12">
         <el-card>
-          <template #header>资源使用</template>
+          <template #header>{{ t('ui.资源使用') }}</template>
           <div class="metric">
             <div class="metric-label">
-              <span>CPU</span>
+              <span>{{ t('ui.CPU') }}</span>
               <span>{{ summary?.cpuPercent === null || summary?.cpuPercent === undefined ? 'N/A' : summary.cpuPercent + '%' }}</span>
             </div>
             <el-progress :percentage="cpuPercent" :stroke-width="12" />
           </div>
           <div class="metric">
             <div class="metric-label">
-              <span>内存</span>
+              <span>{{ t('ui.内存') }}</span>
               <span>{{ formatBytes(summary?.memUsed) }} / {{ formatBytes(summary?.memTotal) }}</span>
             </div>
             <el-progress :percentage="memPercent" :stroke-width="12" />
           </div>
           <div class="metric">
             <div class="metric-label">
-              <span>磁盘</span>
+              <span>{{ t('ui.磁盘') }}</span>
               <span>{{ formatBytes(summary?.diskUsed) }} / {{ formatBytes(summary?.diskTotal) }}</span>
             </div>
             <el-progress :percentage="diskPercent" :stroke-width="12" />
@@ -141,26 +143,26 @@ onBeforeUnmount(() => {
     </el-row>
 
     <el-card class="section-card">
-      <template #header>近期异常退出</template>
+      <template #header>{{ t('ui.近期异常退出') }}</template>
       <el-table :data="summary?.recentExited || []" size="small" border>
-        <el-table-column prop="name" label="容器" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" min-width="240" show-overflow-tooltip />
-        <el-table-column label="操作" width="100">
+        <el-table-column prop="name" :label="t('ui.容器')" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="status" :label="t('ui.状态')" min-width="240" show-overflow-tooltip />
+        <el-table-column :label="t('ui.操作')" width="100">
           <template #default>
-            <el-button link type="primary" @click="router.push('/containers')">查看</el-button>
+            <el-button link type="primary" @click="router.push('/containers')">{{ t('ui.查看') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
-      <el-empty v-if="!summary?.recentExited?.length" description="暂无异常退出容器" />
+      <el-empty v-if="!summary?.recentExited?.length" :description="t('ui.暂无异常退出容器')" />
     </el-card>
 
     <el-card class="section-card">
-      <template #header>快捷入口</template>
+      <template #header>{{ t('ui.快捷入口') }}</template>
       <div class="quick-links">
-        <el-button type="primary" plain @click="router.push('/containers')">容器管理</el-button>
-        <el-button type="primary" plain @click="router.push('/images')">镜像管理</el-button>
-        <el-button type="primary" plain @click="router.push('/compose')">Compose 管理</el-button>
-        <el-button type="primary" plain @click="router.push('/tasks')">任务中心</el-button>
+        <el-button type="primary" plain @click="router.push('/containers')">{{ t('ui.容器管理') }}</el-button>
+        <el-button type="primary" plain @click="router.push('/images')">{{ t('ui.镜像管理') }}</el-button>
+        <el-button type="primary" plain @click="router.push('/compose')">{{ t('ui.Compose 管理') }}</el-button>
+        <el-button type="primary" plain @click="router.push('/tasks')">{{ t('ui.任务中心') }}</el-button>
       </div>
     </el-card>
   </div>
