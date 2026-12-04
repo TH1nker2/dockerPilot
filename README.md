@@ -1,51 +1,59 @@
 # DockerPilot
 
-**版本：** v0.1.0
+**Version:** v0.1.0
 
-DockerPilot 是一款单容器部署的 Docker 可视化管理平台，运行在 Linux 内网离线环境，通过挂载宿主机 Docker Socket 管理宿主机 Docker Engine。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-当前 `v0.1.0` 是整合后的统一版本基线，包含容器、镜像、Compose、网络、数据卷、
-监控、任务、审计、系统配置、备份恢复、终端、中英文和双主题等全部现有能力。
+DockerPilot is a self-hosted Docker management platform designed for intranet and
+offline Linux environments. It runs as a single container and manages the host
+Docker Engine through the Docker Socket.
 
-## 功能
+The current `v0.1.0` release is the unified baseline for all implemented
+features, including containers, images, Compose, networks, volumes, monitoring,
+tasks, audit logs, system configuration, backup and restore, web terminals,
+internationalization, and light/dark themes.
 
-- 登录认证：JWT 会话、BCrypt 密码、登录失败锁定、修改密码
-- 工作台：Docker 连接状态、容器/镜像/网络/卷统计、宿主资源、异常退出容器、快捷入口
-- 容器管理：列表、创建、高级资源配置、详情、启停/重启/暂停/恢复、重命名、删除、克隆重建、SSE 流式日志、日志下载和 Web 终端
-- 镜像管理：列表、详情、拉取、Tag、推送、删除、离线导入/导出、Dockerfile 构建和关联容器
-- Compose V2：项目创建、文件与目录导入、外部项目识别、Monaco YAML 编辑、config 校验、部署/停止/重启/Down、版本历史与 Diff/恢复、项目日志与容器
-- 网络管理：列表、详情、创建、删除、连接容器和断开连接
-- 数据卷管理：列表、详情、创建、关联容器和删除
-- 资源监控：主机与容器实时指标、近 24 小时历史、采样间隔与保留策略
-- 异步任务：任务状态机、SSE 事件、取消、重启恢复、过期文件清理
-- 日志与审计：关键操作审计、系统日志查询、筛选和下载
-- 系统管理：系统信息、运行配置、健康检查、数据库与 Compose 文件备份恢复
-- 自身容器与自身 Compose 项目保护
-- Light / Dark 主题（顶栏切换、跟随系统首次默认、localStorage 记忆）
-- 中英文国际化（i18n）与错误码本地化
+## Features
 
-## 技术栈
+- Authentication: JWT sessions, BCrypt passwords, login failure lockout, and password changes
+- Dashboard: Docker connection state, resource statistics, host usage, abnormal exits, and quick links
+- Containers: list, create, advanced resource configuration, inspect, start/stop/restart/pause/resume, rename, delete, clone/recreate, SSE logs, log download, and web terminal
+- Images: list, inspect, pull, tag, push, delete, offline import/export, Dockerfile build, and related containers
+- Compose V2: create projects, import files/directories, detect external projects, edit YAML with Monaco, validate config, up/stop/restart/down, version history with diff/restore, project logs, and containers
+- Networks: list, inspect, create, delete, connect containers, and disconnect containers
+- Volumes: list, inspect, create, view related containers, and delete
+- Monitoring: host and container metrics, 24-hour history, sampling interval, and retention policy
+- Async tasks: task state machine, SSE events, cancellation, restart recovery, and expired-file cleanup
+- Logging and audit: operation audit trails, system log search, filtering, and download
+- System management: system information, runtime configuration, health checks, database and Compose file backup/restore
+- Protection for DockerPilot's own container and Compose project
+- Light/dark themes with system preference on first visit and localStorage persistence
+- Simplified Chinese/English interface and localized error codes
+- Docker Buildx support for building Linux ARM64 images from an AMD64 host
 
-- 后端：JDK 21、Spring Boot 3.3、Spring Security、docker-java、MyBatis-Plus、SQLite、JWT
-- 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia、Vue Router、Monaco Editor
+## Tech Stack
 
-## 本地开发
+- Backend: JDK 21, Spring Boot 3.3, Spring Security, docker-java, MyBatis-Plus, SQLite, JWT
+- Frontend: Vue 3, TypeScript, Vite, Element Plus, Pinia, Vue Router, Monaco Editor
 
-后端：
+## Local Development
+
+Start the backend:
 
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-Windows + Docker Desktop 本地联调：
+Windows with Docker Desktop:
 
 ```powershell
-$env:DOCKER_HOST='npipe:////./pipe/docker_engine'
+# Use the Docker endpoint shown by: docker context inspect
+$env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'
 java -jar target/docker-pilot-backend-0.1.0.jar
 ```
 
-前端：
+Start the frontend:
 
 ```bash
 cd frontend
@@ -53,18 +61,24 @@ npm install
 npm run dev
 ```
 
-访问 `http://localhost:5173`。默认管理员账号为 `admin`，默认密码为 `admin123`；可通过 `ADMIN_PASSWORD` 覆盖，首次登录后请立即修改。
+Open `http://localhost:5173`. The default administrator account is `admin` with
+password `admin123`. Set `ADMIN_PASSWORD` to override it, and change the password
+immediately after the first login.
 
-## 离线部署
+## Offline Deployment
 
-见 [deploy/README.md](deploy/README.md)。
+See [deploy/README.md](deploy/README.md).
 
-## 文档
+## Documentation
 
-- [架构设计](docs/architecture-design.md)
-- [API 接口](docs/api.md)
-- [数据库设计](docs/database.md)
-- [部署说明](docs/deployment.md)
-- [主题需求](docs/theme-selection-requirements.md)
-- [国际化需求](docs/i18n-requirements.md)
-- [版本记录](CHANGELOG.md)
+- [Architecture](docs/architecture-design.md)
+- [API](docs/api.md)
+- [Database](docs/database.md)
+- [Deployment](docs/deployment.md)
+- [Theme requirements](docs/theme-selection-requirements.md)
+- [Internationalization requirements](docs/i18n-requirements.md)
+- [Changelog](CHANGELOG.md)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
