@@ -1,4 +1,4 @@
-# DockerPilot 部署说明（v0.3.0）
+# DockerPilot 部署说明（v0.1.0）
 
 详细离线部署步骤见 [deploy/README.md](../deploy/README.md)。
 
@@ -22,8 +22,21 @@
 
 ```bash
 cd docker-pilot
-docker build -f deploy/Dockerfile -t docker-pilot:0.3.0 .
-docker save docker-pilot:0.3.0 -o deploy/docker-pilot.tar
+docker build -f deploy/Dockerfile -t docker-pilot:0.1.0 .
+docker save docker-pilot:0.1.0 -o deploy/docker-pilot.tar
 ```
 
 将 `deploy/` 整个目录拷贝到目标主机，执行 `scripts/install.sh`。
+
+## ARM64 交叉构建
+
+在 amd64 主机上可使用 Docker Buildx 生成 Linux ARM64 镜像：
+
+```bash
+docker buildx build \
+  --platform linux/arm64 \
+  -f deploy/Dockerfile \
+  -t docker-pilot:0.1.0 \
+  --output type=docker,dest=deploy/docker-pilot-arm64.tar \
+  .
+```

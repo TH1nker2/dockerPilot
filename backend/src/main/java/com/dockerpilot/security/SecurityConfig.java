@@ -32,7 +32,28 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/api/v1/auth/login", "/error", "/actuator/health", "/ws/**").permitAll()
+                        .requestMatchers(
+                                "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/favicon.ico",
+                                "/login",
+                                "/dashboard",
+                                "/containers",
+                                "/images",
+                                "/compose",
+                                "/compose/**",
+                                "/networks",
+                                "/volumes",
+                                "/monitor",
+                                "/tasks",
+                                "/logs",
+                                "/settings",
+                                "/api/v1/auth/login",
+                                "/error",
+                                "/actuator/health",
+                                "/ws/**")
+                        .permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

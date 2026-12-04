@@ -1,4 +1,4 @@
-# DockerPilot 数据库设计（v0.3.0）
+# DockerPilot 数据库设计（v0.1.0）
 
 数据库：SQLite，默认位置 `/app/data/docker-pilot.db`（本地开发为 `./data/docker-pilot.db`）。启用 WAL、外键约束。
 
@@ -30,11 +30,11 @@ Compose 文件版本。字段：`id`、`project_id`（外键）、`version_no`�
 
 ### docker_host_metric
 
-宿主监控历史（v0.2.0 监控功能使用）。字段：`id`、`cpu_percent`、`mem_total`、`mem_used`、`disk_total`、`disk_used`、`sampled_at`（索引）。
+宿主监控历史。字段：`id`、`cpu_percent`、`mem_total`、`mem_used`、`disk_total`、`disk_used`、`sampled_at`（索引）。
 
 ### docker_container_metric
 
-容器监控历史（v0.2.0 监控功能使用）。字段：`id`、`container_id`、`container_name`、`cpu_percent`、`mem_usage`、`mem_limit`、`net_rx`、`net_tx`、`block_read`、`block_write`、`pids`、`sampled_at`；`(container_id, sampled_at)` 索引。
+容器监控历史。字段：`id`、`container_id`、`container_name`、`cpu_percent`、`mem_usage`、`mem_limit`、`net_rx`、`net_tx`、`block_read`、`block_write`、`pids`、`sampled_at`；`(container_id, sampled_at)` 索引。
 
 ## 持久化与清理
 

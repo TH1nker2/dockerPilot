@@ -1,4 +1,4 @@
-# DockerPilot API（v0.3.0）
+# DockerPilot API（v0.1.0）
 
 所有接口前缀 `/api/v1`，除登录与健康检查外均需 `Authorization: Bearer <token>`。
 
@@ -75,7 +75,7 @@
 | --- | --- | --- |
 | GET | `/actuator/health` | 无需认证，供容器健康检查使用 |
 
-## v0.2.0 / v0.3.0 新增接口
+## 扩展管理接口
 
 | 模块 | 接口 |
 | --- | --- |
