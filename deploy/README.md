@@ -58,3 +58,21 @@ deploy/
 ```
 
 数据目录、Compose 项目文件、上传/导出文件与日志均挂载到宿主机，容器重建不会丢失。
+
+## GitHub Release 离线包
+
+推送形如 `v0.1.0` 的语义化版本 tag 后，GitHub Actions 会为 Linux
+`amd64` 和 `arm64v8` 分别生成 ZIP 与 7z 离线包。
+
+每个架构包包含：
+
+- DockerPilot 镜像归档 `docker-pilot.tar`
+- `docker-compose.yml`
+- `.env.example`
+- 生产配置
+- 安装、启动、停止、重启、日志、备份和卸载脚本
+- 包内 `CHECKSUMS.txt`
+- 架构与安装说明
+
+发布包不包含 Dockerfile、源码或 Windows BAT 文件。Release 还会提供汇总的
+`SHA256SUMS.txt`。
