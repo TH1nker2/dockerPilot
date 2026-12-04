@@ -77,6 +77,8 @@ Dockerfile。
 - [部署说明](docs/deployment.md)
 - [主题需求](docs/theme-selection-requirements.md)
 - [国际化需求](docs/i18n-requirements.md)
+- [UI 设计系统](docs/UI_DESIGN_SYSTEM.md)
+- [用户文案规范](docs/COPY_GUIDELINES.md)
 - [版本记录](CHANGELOG.md)
 
 ## 许可证

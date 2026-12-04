@@ -80,6 +80,8 @@ not included in the release packages.
 - [Deployment](docs/deployment.md)
 - [Theme requirements](docs/theme-selection-requirements.md)
 - [Internationalization requirements](docs/i18n-requirements.md)
+- [UI design system](docs/UI_DESIGN_SYSTEM.md)
+- [User-facing copy guidelines](docs/COPY_GUIDELINES.md)
 - [Changelog](CHANGELOG.md)
 
 ## License
