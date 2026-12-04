@@ -8,11 +8,6 @@ DockerPilot is a self-hosted Docker management platform designed for intranet an
 offline Linux environments. It runs as a single container and manages the host
 Docker Engine through the Docker Socket.
 
-The current `v0.1.0` release is the unified baseline for all implemented
-features, including containers, images, Compose, networks, volumes, monitoring,
-tasks, audit logs, system configuration, backup and restore, web terminals,
-internationalization, and light/dark themes.
-
 ## Features
 
 - Authentication: JWT sessions, BCrypt passwords, login failure lockout, and password changes

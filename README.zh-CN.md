@@ -7,10 +7,6 @@
 DockerPilot 是一款面向内网和离线 Linux 环境的自托管 Docker 可视化管理平台。
 它以单容器方式运行，通过挂载宿主机 Docker Socket 管理宿主机 Docker Engine。
 
-当前 `v0.1.0` 是全部已实现功能整合后的统一版本基线，包含容器、镜像、Compose、
-网络、数据卷、监控、任务、审计、系统配置、备份恢复、Web 终端、中英文国际化
-和 Light/Dark 主题等能力。
-
 ## 功能
 
 - 登录认证：JWT 会话、BCrypt 密码、登录失败锁定和修改密码
