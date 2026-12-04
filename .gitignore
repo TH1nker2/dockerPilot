@@ -23,6 +23,10 @@ data/
 logs/
 backups/
 
+# Generated documentation, release packages and temporary verification files
+output/
+tmp/
+
 # OS
 .DS_Store
 Thumbs.db
