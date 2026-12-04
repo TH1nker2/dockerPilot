@@ -43,8 +43,20 @@ export default {
     themeDark: 'Switch to dark theme',
     language: 'Language'
   },
+  shell: {
+    primaryNavigation: 'Primary navigation',
+    groupOperate: 'Overview',
+    groupBuild: 'Resources',
+    groupObserve: 'Observe',
+    groupGovern: 'Govern',
+    openNavigation: 'Open navigation',
+    closeNavigation: 'Close navigation'
+  },
   login: {
     title: 'DockerPilot',
+    storyTitle: 'Manage Docker from one place.',
+    storyBody: 'Manage containers, images, and Compose projects.',
+    subtitle: 'Sign in to continue.',
     username: 'Username',
     password: 'Password',
     usernamePlaceholder: 'Enter username',
@@ -52,6 +64,11 @@ export default {
     submit: 'Sign In',
     success: 'Signed in successfully',
     required: 'Please enter username and password'
+  },
+  dashboard: {
+    title: 'Overview',
+    hostStatus: 'Status',
+    awaitingSample: 'Waiting for data'
   },
   theme: {
     light: 'Light',
@@ -62,15 +79,17 @@ export default {
     en: 'English'
   },
   error: {
-    '400': 'Invalid request',
+    generic: 'The action failed. Try again later',
+    network: 'Unable to connect to the server. Try again later',
+    '400': 'Please check the entered information',
     '401': 'Not signed in or session expired',
-    '403': 'Permission denied',
-    '404': 'Resource not found',
-    '409': 'Resource conflict',
-    '500': 'Internal server error',
+    '403': 'This account cannot perform this action',
+    '404': 'This item no longer exists',
+    '409': 'The current state has changed. Refresh and try again',
+    '500': 'The action failed. Try again later',
     '1001': 'Invalid username or password',
     '1002': 'Account locked, please try again later',
-    '2001': 'Docker Engine unavailable'
+    '2001': 'Docker is unavailable. Check the service status'
   },
   ui: {
     '容器总数': 'Containers',
@@ -81,19 +100,18 @@ export default {
     '数据卷': 'Volumes',
     '已连接': 'Connected',
     '连接异常': 'Disconnected',
-    'Docker Engine': 'Docker Engine',
-    'Engine': 'Engine',
-    'API': 'API',
+    '宿主机信息': 'Docker Information',
+    'Docker 版本': 'Docker Version',
     '操作系统': 'OS',
     '系统版本': 'OS Version',
     '架构': 'Architecture',
-    '内核': 'Kernel',
     'CPU 核数': 'CPU Cores',
     '刷新时间': 'Refreshed At',
     '资源使用': 'Resource Usage',
     'CPU': 'CPU',
     '内存': 'Memory',
     '磁盘': 'Disk',
+    '等待数据': 'Waiting for data',
     '近期异常退出': 'Recent Abnormal Exits',
     '容器': 'Container',
     '状态': 'Status',

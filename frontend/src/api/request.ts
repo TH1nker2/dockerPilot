@@ -35,8 +35,10 @@ request.interceptors.response.use(
       window.location.href = '/login'
       return Promise.reject(new Error(body.message || '未登录'))
     }
-    const message = localizedMessage(body?.code, body?.message || '请求失败')
-    ElMessage.error(message)
+    const message = localizedMessage(body?.code, i18n.global.t('error.generic'))
+    if (!(response.config as any).silent) {
+      ElMessage.error(message)
+    }
     return Promise.reject(new Error(message))
   },
   (error) => {
@@ -44,10 +46,15 @@ request.interceptors.response.use(
       localStorage.removeItem('dockerpilot_token')
       localStorage.removeItem('dockerpilot_username')
       window.location.href = '/login'
-    } else {
-      ElMessage.error(error.response?.data?.message || error.message || '网络错误')
     }
-    return Promise.reject(error)
+    const message = localizedMessage(
+      error.response?.status,
+      i18n.global.t('error.network')
+    )
+    if (error.response?.status !== 401 && !(error.config as any)?.silent) {
+      ElMessage.error(message)
+    }
+    return Promise.reject(new Error(message))
   }
 )
 

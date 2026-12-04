@@ -32,5 +32,5 @@ export interface DashboardSummary {
 }
 
 export function getDashboardSummary(): Promise<DashboardSummary> {
-  return request.get('/dashboard/summary')
+  return request.get('/dashboard/summary', { silent: true })
 }

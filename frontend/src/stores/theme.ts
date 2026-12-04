@@ -25,6 +25,10 @@ export const useThemeStore = defineStore('theme', {
     },
     apply() {
       document.documentElement.classList.toggle('dark', this.theme === 'dark')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute(
+        'content',
+        this.theme === 'dark' ? '#08141a' : '#eef3f4'
+      )
     }
   }
 })

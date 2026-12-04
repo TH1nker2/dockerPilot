@@ -43,8 +43,20 @@ export default {
     themeDark: '切换为深色主题',
     language: '语言'
   },
+  shell: {
+    primaryNavigation: '主导航',
+    groupOperate: '总览',
+    groupBuild: '资源',
+    groupObserve: '观测',
+    groupGovern: '治理',
+    openNavigation: '打开导航',
+    closeNavigation: '关闭导航'
+  },
   login: {
     title: 'DockerPilot',
+    storyTitle: '管理 Docker，从这里开始。',
+    storyBody: '集中管理容器、镜像和 Compose 项目。',
+    subtitle: '登录以继续。',
     username: '用户名',
     password: '密码',
     usernamePlaceholder: '请输入用户名',
@@ -52,6 +64,11 @@ export default {
     submit: '登录',
     success: '登录成功',
     required: '请输入用户名和密码'
+  },
+  dashboard: {
+    title: '概览',
+    hostStatus: '运行状态',
+    awaitingSample: '等待数据'
   },
   theme: {
     light: '浅色',
@@ -62,15 +79,17 @@ export default {
     en: 'English'
   },
   error: {
-    '400': '请求参数错误',
+    generic: '操作失败，请稍后重试',
+    network: '无法连接服务器，请稍后重试',
+    '400': '请检查填写内容',
     '401': '未登录或登录已过期',
-    '403': '无权限执行该操作',
-    '404': '资源不存在',
-    '409': '资源冲突',
-    '500': '系统内部错误',
+    '403': '当前账号无权执行此操作',
+    '404': '内容不存在或已被删除',
+    '409': '当前操作与现有状态冲突，请刷新后重试',
+    '500': '操作失败，请稍后重试',
     '1001': '用户名或密码错误',
     '1002': '账号已锁定，请稍后再试',
-    '2001': 'Docker Engine 不可用'
+    '2001': 'Docker 服务暂不可用，请检查服务状态'
   },
   ui: {
     '容器总数': '容器总数',
@@ -81,19 +100,18 @@ export default {
     '数据卷': '数据卷',
     '已连接': '已连接',
     '连接异常': '连接异常',
-    'Docker Engine': 'Docker Engine',
-    'Engine': 'Engine',
-    'API': 'API',
+    '宿主机信息': 'Docker 信息',
+    'Docker 版本': 'Docker 版本',
     '操作系统': '操作系统',
     '系统版本': '系统版本',
     '架构': '架构',
-    '内核': '内核',
     'CPU 核数': 'CPU 核数',
     '刷新时间': '刷新时间',
     '资源使用': '资源使用',
     'CPU': 'CPU',
     '内存': '内存',
     '磁盘': '磁盘',
+    '等待数据': '等待数据',
     '近期异常退出': '近期异常退出',
     '容器': '容器',
     '状态': '状态',
