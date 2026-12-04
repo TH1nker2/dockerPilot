@@ -36,7 +36,7 @@ jobs:
         include:
           - arch: amd64
             platform: linux/amd64
-          - arch: arm64v8
+          - arch: arm64
             platform: linux/arm64
     env:
       VERSION: ${{ needs.validate.outputs.version }}
@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           image_platform="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "docker-pilot:${VERSION}")"
           echo "Image platform: ${image_platform}"
-          if [[ "${{ matrix.arch }}" == "arm64v8" ]]; then
+          if [[ "${{ matrix.arch }}" == "arm64" ]]; then
             [[ "$image_platform" == "linux/arm64" ]]
           else
             [[ "$image_platform" == "${{ matrix.platform }}" ]]

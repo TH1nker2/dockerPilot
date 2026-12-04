@@ -67,7 +67,7 @@ See [deploy/README.md](deploy/README.md).
 ## Release Artifacts
 
 Pushing a semantic-version tag such as `v0.1.0` creates a GitHub Release with
-Linux amd64 and arm64v8 offline packages. Each architecture is published in both
+Linux amd64 and arm64 offline packages. Each architecture is published in both
 ZIP and 7z formats and contains the Docker image archive, Compose file,
 configuration, checksums, README, and Linux management scripts. Dockerfiles are
 not included in the release packages.

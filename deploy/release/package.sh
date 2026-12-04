@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: package.sh <version> <amd64|arm64v8> <image.tar> <output-dir>" >&2
+  echo "usage: package.sh <version> <amd64|arm64> <image.tar> <output-dir>" >&2
   exit 2
 }
 
@@ -23,7 +23,7 @@ case "$arch" in
   amd64)
     platform="linux/amd64"
     ;;
-  arm64v8)
+  arm64)
     platform="linux/arm64"
     ;;
   *)

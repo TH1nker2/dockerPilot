@@ -23,6 +23,6 @@
 - 版本号统一为 `v0.1.0`
 - 更新 Maven、前端、Docker、Compose 与文档版本
 - 支持通过 Docker Buildx 构建 Linux ARM64 镜像
-- 新增 tag 触发的 amd64 与 arm64v8 双架构 Release workflow
+- 新增 tag 触发的 amd64 与 arm64 双架构 Release workflow
 - Release 同时提供 ZIP 和 7z 离线部署包
 - 版本管理从当前基线重新开始

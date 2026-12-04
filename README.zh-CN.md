@@ -65,7 +65,7 @@ npm run dev
 ## 发布产物
 
 推送 `v0.1.0` 这类语义化版本 tag 后，GitHub Release 会自动发布 Linux amd64
-和 arm64v8 离线部署包。每个架构同时提供 ZIP 和 7z 两种格式，包内包含镜像
+和 arm64 离线部署包。每个架构同时提供 ZIP 和 7z 两种格式，包内包含镜像
 归档、Compose 文件、配置、校验文件、说明文档和 Linux 运维脚本，不包含
 Dockerfile。
 

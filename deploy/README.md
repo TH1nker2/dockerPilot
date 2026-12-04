@@ -62,7 +62,7 @@ deploy/
 ## GitHub Release 离线包
 
 推送形如 `v0.1.0` 的语义化版本 tag 后，GitHub Actions 会为 Linux
-`amd64` 和 `arm64v8` 分别生成 ZIP 与 7z 离线包。
+`amd64` 和 `arm64` 分别生成 ZIP 与 7z 离线包。
 
 每个架构包包含：
 
