@@ -5,6 +5,7 @@ import com.dockerpilot.docker.DockerClientFactory;
 import com.dockerpilot.task.entity.SysTask;
 import com.dockerpilot.task.mapper.SysTaskMapper;
 import com.github.dockerjava.api.model.Version;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +21,12 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 @Service
 public class SystemHealthService {
@@ -30,6 +36,7 @@ public class SystemHealthService {
     private final SysTaskMapper taskMapper;
     private final Path dataDir;
     private final String jwtSecret;
+    private final ExecutorService healthExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
     public SystemHealthService(DockerClientFactory clientFactory,
                                DataSource dataSource,
@@ -44,15 +51,48 @@ public class SystemHealthService {
     }
 
     public List<HealthCheck> check() {
-        List<HealthCheck> checks = new ArrayList<>();
-        checks.add(dockerCheck());
-        checks.add(composeCheck());
-        checks.add(databaseCheck());
-        checks.add(diskCheck());
-        checks.add(dataDirCheck());
-        checks.add(taskCheck());
-        checks.add(jwtCheck());
+        List<Future<HealthCheck>> futures = List.of(
+                healthExecutor.submit(this::dockerCheck),
+                healthExecutor.submit(this::composeCheck),
+                healthExecutor.submit(this::databaseCheck),
+                healthExecutor.submit(this::diskCheck),
+                healthExecutor.submit(this::dataDirCheck),
+                healthExecutor.submit(this::taskCheck),
+                healthExecutor.submit(this::jwtCheck)
+        );
+        List<HealthCheck> checks = new ArrayList<>(futures.size());
+        for (int i = 0; i < futures.size(); i++) {
+            checks.add(awaitCheck(futures.get(i), checkName(i)));
+        }
         return checks;
+    }
+
+    @PreDestroy
+    void shutdown() {
+        healthExecutor.shutdownNow();
+    }
+
+    private HealthCheck awaitCheck(Future<HealthCheck> future, String name) {
+        try {
+            return future.get(4, TimeUnit.SECONDS);
+        } catch (TimeoutException ex) {
+            future.cancel(true);
+            return new HealthCheck(name, "DOWN", "检查超时");
+        } catch (Exception ex) {
+            return new HealthCheck(name, "DOWN", "检查暂不可用");
+        }
+    }
+
+    private String checkName(int index) {
+        return switch (index) {
+            case 0 -> "Docker Engine";
+            case 1 -> "Docker Compose";
+            case 2 -> "SQLite";
+            case 3 -> "磁盘空间";
+            case 4 -> "数据目录";
+            case 5 -> "任务队列";
+            default -> "JWT 密钥";
+        };
     }
 
     private HealthCheck dockerCheck() {
@@ -69,7 +109,7 @@ public class SystemHealthService {
         try {
             Process process = new ProcessBuilder("docker", "compose", "version", "--short")
                     .redirectErrorStream(true).start();
-            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+            if (!process.waitFor(3, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 return new HealthCheck("Docker Compose", "DOWN", "命令执行超时");
             }
@@ -117,9 +157,14 @@ public class SystemHealthService {
     }
 
     private HealthCheck taskCheck() {
-        long backlog = taskMapper.selectCount(new LambdaQueryWrapper<SysTask>()
-                .in(SysTask::getStatus, List.of("PENDING", "RUNNING")));
-        return new HealthCheck("任务队列", backlog > 20 ? "WARN" : "UP", "待处理/执行中任务：" + backlog);
+        try {
+            long backlog = taskMapper.selectCount(new LambdaQueryWrapper<SysTask>()
+                    .in(SysTask::getStatus, List.of("PENDING", "RUNNING")));
+            return new HealthCheck("任务队列", backlog > 20 ? "WARN" : "UP",
+                    "待处理/执行中任务：" + backlog);
+        } catch (Exception ex) {
+            return new HealthCheck("任务队列", "DOWN", "任务状态暂不可用");
+        }
     }
 
     private HealthCheck jwtCheck() {
