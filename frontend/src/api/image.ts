@@ -1,4 +1,5 @@
 import request from './request'
+import i18n from '../i18n'
 import type { PageResult } from './container'
 import type { SysTask } from './task'
 
@@ -90,14 +91,7 @@ export async function downloadExport(taskId: number, filename?: string) {
     headers: { Authorization: `Bearer ${token}` }
   })
   if (!resp.ok) {
-    let message = `下载失败: HTTP ${resp.status}`
-    try {
-      const body = await resp.json()
-      message = body.message || message
-    } catch {
-      // 忽略非 JSON 响应
-    }
-    throw new Error(message)
+    throw new Error(i18n.global.t('error.downloadFailed'))
   }
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)

@@ -15,6 +15,8 @@ export default {
     detail: 'Details',
     loading: 'Loading',
     noData: 'No data',
+    yes: 'Yes',
+    no: 'No',
     success: 'Success',
     failed: 'Failed'
   },
@@ -70,17 +72,191 @@ export default {
     hostStatus: 'Status',
     awaitingSample: 'Waiting for data'
   },
+  password: {
+    oldPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    required: 'Enter your current and new password',
+    mismatch: 'The new passwords do not match',
+    changed: 'Password changed. Sign in again.'
+  },
+  terminal: {
+    closed: '[Connection closed]',
+    error: '[Connection error]'
+  },
+  container: {
+    imageRequired: 'Enter an image',
+    created: 'Container created',
+    stopConfirm: 'Stop container {name}?',
+    deleteConfirm: 'Force delete container {name}? This cannot be undone.',
+    actionSuccess: '{action} completed',
+    nameRequired: 'Enter a new name',
+    renamed: 'Container renamed',
+    logsStarted: 'Log download started',
+    logsFailed: 'Unable to download logs',
+    imagePlaceholder: 'Example: library/alpine:3.20',
+    envPlaceholder: 'One per line, for example KEY=VALUE',
+    portsPlaceholder: 'One per line, for example 8080:80/tcp',
+    bindsPlaceholder: 'One per line, for example /host/path:/container/path',
+    networkPlaceholder: 'bridge by default',
+    dnsPlaceholder: 'One per line, for example 8.8.8.8',
+    cpuPlaceholder: 'Core count, for example 1.5',
+    memoryPlaceholder: 'For example 512',
+    privilegedWarning: 'Privileged mode and host directory mounts are high-risk. Verify the configuration source.'
+  },
+  image: {
+    repositoryRequired: 'Enter an image repository',
+    pulled: 'Image pulled',
+    targetRequired: 'Enter a target repository',
+    pushed: 'Image pushed',
+    tagged: 'Tag added',
+    deleteConfirm: 'Delete image {name}? This cannot be undone.',
+    dangerTitle: 'Confirm destructive action',
+    deleted: 'Image deleted',
+    noTagToExport: 'The selected image has no tags to export',
+    importCreated: 'Import task created',
+    buildRequired: 'Enter an image name and select a build context TAR',
+    downloadStarted: 'Download started',
+    downloadFailed: 'Download failed',
+    pullRepositoryPlaceholder: 'For example library/alpine',
+    tagRepositoryPlaceholder: 'For example team/my-image',
+    pushRepositoryPlaceholder: 'For example registry.example.com/team/app',
+    buildTagPlaceholder: 'For example team/my-app:1.0.0',
+    offlineBuildWarning: 'Offline builds do not pull base images. Make sure they are available locally.'
+  },
+  compose: {
+    dirRequired: 'Enter a project name and directory',
+    dirImported: 'Directory imported',
+    fileRequired: 'Enter a project name and select a Compose file',
+    imported: 'Project imported',
+    nameRequired: 'Enter a project name',
+    yamlRequired: 'Enter Compose YAML',
+    created: 'Project created',
+    deleteConfirm: 'Stop and delete the containers and networks for {name}? This cannot be undone.',
+    dangerTitle: 'Confirm destructive action',
+    deleted: 'Project deleted',
+    saveSuccess: 'Changes saved as a new version',
+    stopSuccess: 'Project stopped',
+    restartSuccess: 'Project restarted',
+    restorePrompt: 'Restore Compose YAML to version v{version}? A new version will be created.',
+    restoreTitle: 'Restore version',
+    restoreAction: 'Restore',
+    restored: 'Version restored',
+    noVersions: 'No versions',
+    noOutput: 'No output',
+    noLogs: 'No logs',
+    namePlaceholder: 'Lowercase letters, numbers, underscores, and hyphens only',
+    envPlaceholder: 'Optional, one KEY=VALUE per line',
+    selectComposeFile: 'Select a .yml or .yaml file',
+    dirPlaceholder: 'Directory under data/compose',
+    externalReadonlyWarning: 'External projects were created by the Docker CLI and are read-only.',
+    downWarning: 'Containers and networks will be stopped and deleted. Persistent volumes are kept.',
+    deleteWarning: 'Compose down will run and the project record will be deleted. This cannot be undone.',
+    removeAnonymousVolumes: 'Also remove anonymous volumes (-v)',
+    deleteFiles: 'Delete the project directory'
+  },
+  network: {
+    nameRequired: 'Enter a network name',
+    created: 'Network created',
+    deleteConfirm: 'Delete network {name}?',
+    dangerTitle: 'Confirm destructive action',
+    deleted: 'Network deleted',
+    containerRequired: 'Select a container',
+    connected: 'Container connected',
+    disconnectConfirm: 'Disconnect this container from the network?',
+    operationTitle: 'Confirm action',
+    disconnected: 'Container disconnected'
+  },
+  volume: {
+    nameRequired: 'Enter a volume name',
+    created: 'Volume created',
+    deleteConfirm: 'Delete volume {name}? Its data cannot be recovered.',
+    dangerTitle: 'Confirm destructive action',
+    deleted: 'Volume deleted',
+    inUse: 'The volume is in use by a container',
+    forceDeleteTitle: 'Force delete',
+    forceDeleteConfirm: 'The volume is in use. Force delete it?',
+    forceDeleted: 'Volume force deleted',
+    deleteFailed: 'Unable to delete the volume'
+  },
+  monitor: {
+    loadFailed: 'Unable to load monitoring data',
+    cpuLegend: 'CPU %',
+    memoryPercentLegend: 'Memory %',
+    memoryMbLegend: 'Memory MB'
+  },
+  task: {
+    downloadStarted: 'Download started',
+    downloadFailed: 'Download failed'
+  },
+  settings: {
+    configSaved: 'Configuration saved',
+    backupCreated: 'Backup created: {name}',
+    downloadStarted: 'Download started',
+    downloadFailed: 'Download failed',
+    restorePrompt: 'Restore will replace the current database and Compose files. Restart DockerPilot afterward. Continue?',
+    dangerTitle: 'Confirm destructive action',
+    restoreAction: 'Upload and restore',
+    restoreSuccess: 'Backup uploaded. Restart DockerPilot to apply it.',
+    restartHint: 'Restart DockerPilot after uploading a backup.'
+  },
+  status: {
+    running: 'Running',
+    exited: 'Exited',
+    created: 'Created',
+    paused: 'Paused',
+    restarting: 'Restarting',
+    dead: 'Failed',
+    up: 'Healthy',
+    down: 'Unavailable',
+    warn: 'Needs attention',
+    pending: 'Pending',
+    success: 'Success',
+    failed: 'Failed',
+    cancelled: 'Cancelled',
+    accepted: 'Accepted',
+    imported: 'Imported',
+    external: 'External project'
+  },
+  health: {
+    docker: 'Docker Engine',
+    compose: 'Docker Compose',
+    database: 'SQLite',
+    disk: 'Disk space',
+    dataDir: 'Data directory',
+    tasks: 'Task queue',
+    jwt: 'JWT key',
+    version: 'Version {version}',
+    timeout: 'Command timed out',
+    checkTimeout: 'Health check timed out',
+    checkUnavailable: 'Health check is unavailable',
+    available: '{free} GB available / {total} GB total',
+    taskBacklog: 'Pending or running tasks: {count}',
+    tasksUnavailable: 'Task status is unavailable',
+    jwtValid: 'Length is valid',
+    jwtTooShort: 'The key must be at least 32 characters'
+  },
+  restartPolicy: {
+    no: 'No restart',
+    always: 'Always',
+    'unless-stopped': 'Unless stopped',
+    'on-failure': 'On failure'
+  },
   theme: {
     light: 'Light',
     dark: 'Dark'
   },
   language: {
     zh: '简体中文',
-    en: 'English'
+    en: 'English',
+    zhShort: '中',
+    enShort: 'EN'
   },
   error: {
     generic: 'The action failed. Try again later',
     network: 'Unable to connect to the server. Try again later',
+    downloadFailed: 'Download failed. Try again later',
+    logRequestFailed: 'Unable to load logs. Try again later',
     '400': 'Please check the entered information',
     '401': 'Not signed in or session expired',
     '403': 'This account cannot perform this action',
@@ -112,6 +288,7 @@ export default {
     '内存': 'Memory',
     '磁盘': 'Disk',
     '等待数据': 'Waiting for data',
+    '镜像标签': 'Image Tag',
     '近期异常退出': 'Recent Abnormal Exits',
     '容器': 'Container',
     '状态': 'Status',
@@ -308,5 +485,7 @@ export default {
     ,'确认执行': 'Confirm'
     ,'确认删除': 'Delete'
     ,'版本 Diff': 'Version Diff'
+    ,'env文件': '.env File'
+    ,'env文件可选': '.env File (optional)'
   }
 }

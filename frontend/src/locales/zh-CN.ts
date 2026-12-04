@@ -1,4 +1,6 @@
-export default {
+import enUS from './en-US'
+
+const messages = {
   common: {
     confirm: '确认',
     cancel: '取消',
@@ -15,6 +17,8 @@ export default {
     detail: '详情',
     loading: '加载中',
     noData: '暂无数据',
+    yes: '是',
+    no: '否',
     success: '操作成功',
     failed: '操作失败'
   },
@@ -70,17 +74,191 @@ export default {
     hostStatus: '运行状态',
     awaitingSample: '等待数据'
   },
+  password: {
+    oldPassword: '原密码',
+    newPassword: '新密码',
+    confirmPassword: '确认新密码',
+    required: '请填写原密码和新密码',
+    mismatch: '两次输入的新密码不一致',
+    changed: '密码已修改，请重新登录'
+  },
+  terminal: {
+    closed: '[连接已关闭]',
+    error: '[连接错误]'
+  },
+  container: {
+    imageRequired: '请输入镜像',
+    created: '容器创建成功',
+    stopConfirm: '确定要停止容器 {name} 吗？',
+    deleteConfirm: '确定要强制删除容器 {name} 吗？该操作不可恢复。',
+    actionSuccess: '{action}成功',
+    nameRequired: '请输入新名称',
+    renamed: '容器重命名成功',
+    logsStarted: '日志下载已开始',
+    logsFailed: '日志下载失败',
+    imagePlaceholder: '例如 library/alpine:3.20',
+    envPlaceholder: '每行一个，例如 KEY=VALUE',
+    portsPlaceholder: '每行一个，例如 8080:80/tcp',
+    bindsPlaceholder: '每行一个，例如 /host/path:/container/path',
+    networkPlaceholder: '默认 bridge',
+    dnsPlaceholder: '每行一个，例如 8.8.8.8',
+    cpuPlaceholder: '核数，例如 1.5',
+    memoryPlaceholder: '例如 512',
+    privilegedWarning: '特权模式和宿主机目录挂载风险较高，请确认配置来源可信。'
+  },
+  image: {
+    repositoryRequired: '请输入镜像仓库地址',
+    pulled: '镜像拉取成功',
+    targetRequired: '请输入目标仓库',
+    pushed: '镜像推送成功',
+    tagged: '标签添加成功',
+    deleteConfirm: '确定要删除镜像 {name} 吗？该操作不可恢复。',
+    dangerTitle: '危险操作确认',
+    deleted: '镜像删除成功',
+    noTagToExport: '所选镜像没有可导出的标签',
+    importCreated: '导入任务已创建',
+    buildRequired: '请填写镜像名称并选择构建上下文 tar',
+    downloadStarted: '下载已开始',
+    downloadFailed: '下载失败',
+    pullRepositoryPlaceholder: '例如 library/alpine',
+    tagRepositoryPlaceholder: '例如 team/my-image',
+    pushRepositoryPlaceholder: '例如 registry.example.com/team/app',
+    buildTagPlaceholder: '例如 team/my-app:1.0.0',
+    offlineBuildWarning: '离线构建不会自动拉取基础镜像，请确保基础镜像已存在。'
+  },
+  compose: {
+    dirRequired: '请填写项目名称和目录名',
+    dirImported: '目录导入成功',
+    fileRequired: '请填写项目名称并选择 Compose 文件',
+    imported: '项目导入成功',
+    nameRequired: '请输入项目名称',
+    yamlRequired: '请输入 Compose YAML',
+    created: '项目创建成功',
+    deleteConfirm: '将停止并删除项目 {name} 的容器和网络，该操作不可恢复。是否继续？',
+    dangerTitle: '危险操作确认',
+    deleted: '项目已删除',
+    saveSuccess: '已保存并生成新版本',
+    stopSuccess: '项目已停止',
+    restartSuccess: '项目已重启',
+    restorePrompt: '将把当前 Compose YAML 恢复为版本 v{version}，并生成一个新版本。是否继续？',
+    restoreTitle: '恢复版本',
+    restoreAction: '恢复',
+    restored: '版本已恢复',
+    noVersions: '暂无版本',
+    noOutput: '无输出',
+    noLogs: '暂无日志',
+    namePlaceholder: '仅小写字母、数字、下划线、短横线',
+    envPlaceholder: '可选，每行 KEY=VALUE',
+    selectComposeFile: '选择 .yml / .yaml 文件',
+    dirPlaceholder: 'data/compose 下的目录名',
+    externalReadonlyWarning: '外部项目由 Docker CLI 创建，只能查看。',
+    downWarning: '将停止并删除项目容器和网络，持久化数据卷默认保留。',
+    deleteWarning: '将执行 compose down 并删除项目记录，该操作不可恢复。',
+    removeAnonymousVolumes: '同时删除匿名卷（-v）',
+    deleteFiles: '删除项目文件目录'
+  },
+  network: {
+    nameRequired: '请输入网络名称',
+    created: '网络创建成功',
+    deleteConfirm: '确定删除网络 {name} 吗？',
+    dangerTitle: '危险操作确认',
+    deleted: '网络已删除',
+    containerRequired: '请选择容器',
+    connected: '容器已连接网络',
+    disconnectConfirm: '确定断开该容器与网络的连接吗？',
+    operationTitle: '操作确认',
+    disconnected: '已断开连接'
+  },
+  volume: {
+    nameRequired: '请输入数据卷名称',
+    created: '数据卷创建成功',
+    deleteConfirm: '确定删除数据卷 {name} 吗？删除后数据不可恢复。',
+    dangerTitle: '危险操作确认',
+    deleted: '数据卷已删除',
+    inUse: '该数据卷正在被容器使用',
+    forceDeleteTitle: '强制删除',
+    forceDeleteConfirm: '数据卷正在被容器使用，是否强制删除？',
+    forceDeleted: '数据卷已强制删除',
+    deleteFailed: '删除失败'
+  },
+  monitor: {
+    loadFailed: '加载监控数据失败',
+    cpuLegend: 'CPU %',
+    memoryPercentLegend: '内存 %',
+    memoryMbLegend: '内存 MB'
+  },
+  task: {
+    downloadStarted: '下载已开始',
+    downloadFailed: '下载失败'
+  },
+  settings: {
+    configSaved: '配置已保存',
+    backupCreated: '备份已创建：{name}',
+    downloadStarted: '下载已开始',
+    downloadFailed: '下载失败',
+    restorePrompt: '恢复将替换当前数据库与 Compose 项目文件，完成后需要重启 DockerPilot。是否继续？',
+    dangerTitle: '危险操作确认',
+    restoreAction: '上传并准备恢复',
+    restoreSuccess: '恢复包已上传，请重启 DockerPilot 后生效。',
+    restartHint: '上传恢复包后，需要重启 DockerPilot 才会生效。'
+  },
+  status: {
+    running: '运行中',
+    exited: '已退出',
+    created: '已创建',
+    paused: '已暂停',
+    restarting: '重启中',
+    dead: '异常',
+    up: '正常',
+    down: '异常',
+    warn: '需要注意',
+    pending: '等待中',
+    success: '成功',
+    failed: '失败',
+    cancelled: '已取消',
+    accepted: '已接收',
+    imported: '已导入',
+    external: '外部项目'
+  },
+  health: {
+    docker: 'Docker Engine',
+    compose: 'Docker Compose',
+    database: 'SQLite',
+    disk: '磁盘空间',
+    dataDir: '数据目录',
+    tasks: '任务队列',
+    jwt: 'JWT 密钥',
+    version: '版本 {version}',
+    timeout: '命令执行超时',
+    checkTimeout: '检查超时',
+    checkUnavailable: '检查暂不可用',
+    available: '可用 {free} GB / 总计 {total} GB',
+    taskBacklog: '待处理/执行中任务：{count}',
+    tasksUnavailable: '任务状态暂不可用',
+    jwtValid: '长度符合要求',
+    jwtTooShort: '密钥长度不足 32 字符'
+  },
+  restartPolicy: {
+    no: '不自动重启',
+    always: '总是重启',
+    'unless-stopped': '除非手动停止',
+    'on-failure': '失败时重启'
+  },
   theme: {
     light: '浅色',
     dark: '深色'
   },
   language: {
     zh: '简体中文',
-    en: 'English'
+    en: 'English',
+    zhShort: '中',
+    enShort: 'EN'
   },
   error: {
     generic: '操作失败，请稍后重试',
     network: '无法连接服务器，请稍后重试',
+    downloadFailed: '下载失败，请稍后重试',
+    logRequestFailed: '无法获取日志，请稍后重试',
     '400': '请检查填写内容',
     '401': '未登录或登录已过期',
     '403': '当前账号无权执行此操作',
@@ -112,6 +290,7 @@ export default {
     '内存': '内存',
     '磁盘': '磁盘',
     '等待数据': '等待数据',
+    '镜像标签': '镜像标签',
     '近期异常退出': '近期异常退出',
     '容器': '容器',
     '状态': '状态',
@@ -138,6 +317,17 @@ export default {
     '进度': '进度',
     '创建时间': '创建时间',
     '输出': '输出',
-    '下载': '下载'
+    '下载': '下载',
+    'env文件': '.env 文件',
+    'env文件可选': '.env 文件（可选）'
   }
 }
+
+const ui = messages.ui as Record<string, string>
+for (const key of Object.keys(enUS.ui)) {
+  if (!(key in ui)) {
+    ui[key] = key
+  }
+}
+
+export default messages

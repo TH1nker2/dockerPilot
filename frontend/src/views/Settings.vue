@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { useStatusLabel } from '../composables/useStatusLabel'
+import { localizeHealthMessage, localizeHealthName } from '../i18n/health'
 import {
   createBackup,
   downloadBackup,
@@ -17,7 +19,8 @@ import {
 } from '../api/system'
 
 const activeTab = ref('basic')
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const statusLabel = useStatusLabel()
 const info = ref<SystemInfo | null>(null)
 const backups = ref<BackupInfo[]>([])
 const health = ref<HealthCheck[]>([])
@@ -27,6 +30,13 @@ const form = ref({
   retentionDays: 7,
   logLevel: 'INFO'
 })
+const localizedHealth = computed(() =>
+  health.value.map((item) => ({
+    ...item,
+    name: localizeHealthName(item.name, t),
+    message: localizeHealthMessage(item, locale.value, t)
+  }))
+)
 
 async function load() {
   info.value = await getSystemInfo()
@@ -56,7 +66,7 @@ async function onSave() {
       'monitor.retention-days': String(form.value.retentionDays),
       'logging.level': form.value.logLevel
     })
-    ElMessage.success('配置已保存')
+    ElMessage.success(t('settings.configSaved'))
   } finally {
     saving.value = false
   }
@@ -64,31 +74,32 @@ async function onSave() {
 
 async function onCreateBackup() {
   const backup = await createBackup()
-  ElMessage.success(`备份已创建：${backup.name}`)
+  ElMessage.success(t('settings.backupCreated', { name: backup.name }))
   backups.value = await listBackups()
 }
 
 async function onDownload(backup: BackupInfo) {
   try {
     await downloadBackup(backup.name)
-    ElMessage.success('下载已开始')
+    ElMessage.success(t('settings.downloadStarted'))
   } catch (error: any) {
-    ElMessage.error(error?.message || '下载失败')
+    ElMessage.error(error?.message || t('settings.downloadFailed'))
   }
 }
 
 async function handleRestore(options: any) {
   try {
     await ElMessageBox.confirm(
-      '恢复将替换当前数据库与 Compose 项目文件，完成后必须重启 DockerPilot 才会生效。是否继续？',
-      '危险操作确认',
-      { type: 'warning', confirmButtonText: '上传并准备恢复', cancelButtonText: '取消' }
+      t('settings.restorePrompt'),
+      t('settings.dangerTitle'),
+      { type: 'warning', confirmButtonText: t('settings.restoreAction'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     options.onError?.(new Error('cancelled'))
     return
   }
-  const message = await restoreBackup(options.file)
+  await restoreBackup(options.file)
+  const message = t('settings.restoreSuccess')
   ElMessage.success(message)
   options.onSuccess?.(message)
 }
@@ -152,11 +163,11 @@ onMounted(load)
         <div class="toolbar">
           <el-button type="primary" @click="loadHealth">{{ t('ui.刷新') }}</el-button>
         </div>
-        <el-table :data="health" border size="small">
+        <el-table :data="localizedHealth" border size="small">
           <el-table-column prop="name" :label="t('ui.检查项')" width="180" />
           <el-table-column :label="t('ui.状态')" width="100">
             <template #default="{ row }">
-              <el-tag :type="healthTag(row.status)" size="small">{{ row.status }}</el-tag>
+              <el-tag :type="healthTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="message" :label="t('ui.说明')" min-width="320" show-overflow-tooltip />
@@ -171,7 +182,7 @@ onMounted(load)
           <el-upload :show-file-list="false" :http-request="handleRestore" accept=".zip">
             <el-button type="warning" plain>{{ t('ui.上传备份并恢复') }}</el-button>
           </el-upload>
-          <span class="hint">上传恢复包后需重启 DockerPilot 才会生效。</span>
+          <span class="hint">{{ t('settings.restartHint') }}</span>
         </div>
         <el-table :data="backups" border size="small">
           <el-table-column prop="name" :label="t('ui.备份文件')" min-width="260" />

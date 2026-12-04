@@ -2,9 +2,11 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Terminal } from 'xterm'
 import { FitAddon } from '@xterm/addon-fit'
+import { useI18n } from 'vue-i18n'
 import 'xterm/css/xterm.css'
 
 const props = defineProps<{ containerId: string }>()
+const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 let term: Terminal | null = null
 let fit: FitAddon | null = null
@@ -45,8 +47,8 @@ onMounted(() => {
     term?.focus()
   }
   socket.onmessage = (event) => term?.write(event.data)
-  socket.onclose = () => term?.write('\r\n[连接已关闭]\r\n')
-  socket.onerror = () => term?.write('\r\n[连接错误]\r\n')
+  socket.onclose = () => term?.write(`\r\n${t('terminal.closed')}\r\n`)
+  socket.onerror = () => term?.write(`\r\n${t('terminal.error')}\r\n`)
   term.onData((data) => {
     if (socket?.readyState === WebSocket.OPEN) {
       socket.send(data)

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import TerminalPanel from '../components/TerminalPanel.vue'
+import { useStatusLabel } from '../composables/useStatusLabel'
 import {
   createContainer,
   downloadContainerLogs,
@@ -22,6 +23,7 @@ import {
 
 const items = ref<ContainerItem[]>([])
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
@@ -123,7 +125,7 @@ function splitLines(text: string) {
 
 async function onCreate() {
   if (!createForm.value.image.trim()) {
-    ElMessage.warning('请输入镜像')
+    ElMessage.warning(t('container.imageRequired'))
     return
   }
   creating.value = true
@@ -143,7 +145,7 @@ async function onCreate() {
       cpuLimit: createForm.value.cpuLimit || undefined,
       memoryLimit: createForm.value.memoryLimitMb ? createForm.value.memoryLimitMb * 1024 * 1024 : undefined
     })
-    ElMessage.success('容器创建成功')
+    ElMessage.success(t('container.created'))
     createVisible.value = false
     load()
   } finally {
@@ -184,37 +186,41 @@ function onRecreate() {
 async function act(fn: () => Promise<unknown>, label: string, confirm?: string) {
   if (confirm) {
     try {
-      await ElMessageBox.confirm(confirm, '危险操作确认', {
+      await ElMessageBox.confirm(confirm, t('image.dangerTitle'), {
         type: 'warning',
-        confirmButtonText: '确认',
-        cancelButtonText: '取消'
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel')
       })
     } catch {
       return
     }
   }
   await fn()
-  ElMessage.success(`${label}成功`)
+  ElMessage.success(t('container.actionSuccess', { action: label }))
   load()
 }
 
 function onStart(row: ContainerItem) {
-  act(() => startContainer(row.id), '启动')
+  act(() => startContainer(row.id), t('ui.启动'))
 }
 function onStop(row: ContainerItem) {
-  act(() => stopContainer(row.id), '停止', `确定要停止容器 ${row.name} 吗？`)
+  act(() => stopContainer(row.id), t('ui.停止'), t('container.stopConfirm', { name: row.name }))
 }
 function onRestart(row: ContainerItem) {
-  act(() => restartContainer(row.id), '重启')
+  act(() => restartContainer(row.id), t('ui.重启'))
 }
 function onPause(row: ContainerItem) {
-  act(() => pauseContainer(row.id), '暂停')
+  act(() => pauseContainer(row.id), t('ui.暂停'))
 }
 function onResume(row: ContainerItem) {
-  act(() => resumeContainer(row.id), '恢复')
+  act(() => resumeContainer(row.id), t('ui.恢复'))
 }
 function onRemove(row: ContainerItem) {
-  act(() => removeContainer(row.id, true), '删除', `确定要强制删除容器 ${row.name} 吗？该操作不可恢复。`)
+  act(
+    () => removeContainer(row.id, true),
+    t('ui.删除'),
+    t('container.deleteConfirm', { name: row.name })
+  )
 }
 
 function openRename(row: ContainerItem) {
@@ -230,11 +236,11 @@ function openTerminal(row: ContainerItem) {
 
 async function onRename() {
   if (!renameTarget.value || !renameName.value.trim()) {
-    ElMessage.warning('请输入新名称')
+    ElMessage.warning(t('container.nameRequired'))
     return
   }
   await renameContainer(renameTarget.value.id, renameName.value.trim())
-  ElMessage.success('容器重命名成功')
+  ElMessage.success(t('container.renamed'))
   renameVisible.value = false
   load()
 }
@@ -272,9 +278,9 @@ async function onDownloadLogs() {
   }
   try {
     await downloadContainerLogs(logsContainerId.value)
-    ElMessage.success('日志下载已开始')
+    ElMessage.success(t('container.logsStarted'))
   } catch (error: any) {
-    ElMessage.error(error?.message || '日志下载失败')
+    ElMessage.error(error?.message || t('container.logsFailed'))
   }
 }
 
@@ -314,7 +320,7 @@ onBeforeUnmount(closeLogs)
       <el-table-column prop="name" :label="t('ui.名称')" min-width="160" show-overflow-tooltip />
       <el-table-column :label="t('ui.状态')" width="110">
         <template #default="{ row }">
-          <el-tag :type="stateTag[row.state] || 'info'" size="small">{{ row.state }}</el-tag>
+          <el-tag :type="stateTag[row.state] || 'info'" size="small">{{ statusLabel(row.state) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="image" :label="t('ui.镜像')" min-width="220" show-overflow-tooltip />
@@ -353,7 +359,7 @@ onBeforeUnmount(closeLogs)
     <el-dialog v-model="createVisible" :title="t('ui.创建容器')" width="640px">
       <el-form label-width="100px">
         <el-form-item :label="t('ui.镜像')" required>
-          <el-input v-model="createForm.image" placeholder="例如 docker.m.daocloud.io/library/alpine:3.20" />
+          <el-input v-model="createForm.image" :placeholder="t('container.imagePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.容器名称')">
           <el-input v-model="createForm.name" />
@@ -365,16 +371,16 @@ onBeforeUnmount(closeLogs)
           <el-input v-model="createForm.command" />
         </el-form-item>
         <el-form-item :label="t('ui.环境变量')">
-          <el-input v-model="createForm.envText" type="textarea" :rows="3" placeholder="每行一个，例如 KEY=VALUE" />
+          <el-input v-model="createForm.envText" type="textarea" :rows="3" :placeholder="t('container.envPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.端口映射')">
-          <el-input v-model="createForm.portsText" type="textarea" :rows="2" placeholder="每行一个，例如 8080:80/tcp" />
+          <el-input v-model="createForm.portsText" type="textarea" :rows="2" :placeholder="t('container.portsPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.挂载')">
-          <el-input v-model="createForm.bindsText" type="textarea" :rows="2" placeholder="每行一个，例如 /host/path:/container/path" />
+          <el-input v-model="createForm.bindsText" type="textarea" :rows="2" :placeholder="t('container.bindsPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.网络')">
-          <el-input v-model="createForm.network" placeholder="默认 bridge" />
+          <el-input v-model="createForm.network" :placeholder="t('container.networkPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.重启策略')">
           <el-select v-model="createForm.restartPolicy" style="width: 200px">
@@ -388,18 +394,18 @@ onBeforeUnmount(closeLogs)
           <el-switch v-model="createForm.privileged" />
         </el-form-item>
         <el-form-item :label="t('ui.DNS')">
-          <el-input v-model="createForm.dnsText" type="textarea" :rows="2" placeholder="每行一个，例如 8.8.8.8" />
+          <el-input v-model="createForm.dnsText" type="textarea" :rows="2" :placeholder="t('container.dnsPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.CPU 限制')">
-          <el-input-number v-model="createForm.cpuLimit" :min="0" :step="0.1" placeholder="核数，例如 1.5" />
+          <el-input-number v-model="createForm.cpuLimit" :min="0" :step="0.1" :placeholder="t('container.cpuPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.内存限制（MB）')">
-          <el-input-number v-model="createForm.memoryLimitMb" :min="0" :step="64" placeholder="例如 512" />
+          <el-input-number v-model="createForm.memoryLimitMb" :min="0" :step="64" :placeholder="t('container.memoryPlaceholder')" />
         </el-form-item>
         <el-alert
           type="warning"
           :closable="false"
-          title="特权模式与宿主机目录挂载属于高风险配置，请确认来源可信。"
+          :title="t('container.privilegedWarning')"
         />
       </el-form>
       <template #footer>
@@ -438,9 +444,9 @@ onBeforeUnmount(closeLogs)
           <el-descriptions-item :label="t('ui.名称')">{{ detail.name }}</el-descriptions-item>
           <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.镜像')">{{ detail.image }}</el-descriptions-item>
-          <el-descriptions-item :label="t('ui.状态')">{{ detail.state }}</el-descriptions-item>
-          <el-descriptions-item :label="t('ui.重启策略')">{{ detail.restartPolicy }}</el-descriptions-item>
-          <el-descriptions-item :label="t('ui.特权模式')">{{ detail.privileged ? 'Yes' : 'No' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.状态')">{{ statusLabel(detail.state) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.重启策略')">{{ t(`restartPolicy.${detail.restartPolicy}`) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.特权模式')">{{ detail.privileged ? t('common.yes') : t('common.no') }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.端口')">{{ detail.ports.join(', ') || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.挂载')">{{ detail.binds.join(', ') || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.网络')">{{ detail.networks.join(', ') || '-' }}</el-descriptions-item>

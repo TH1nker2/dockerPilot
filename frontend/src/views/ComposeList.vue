@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { useStatusLabel } from '../composables/useStatusLabel'
 import {
   createProject,
   deleteProject,
@@ -15,6 +16,7 @@ import {
 
 const router = useRouter()
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 const items = ref<ComposeProject[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -86,13 +88,13 @@ async function openExternal() {
 
 async function onImportDir() {
   if (!importForm.value.name.trim() || !importForm.value.dir?.trim()) {
-    ElMessage.warning('请填写项目名称和目录名')
+    ElMessage.warning(t('compose.dirRequired'))
     return
   }
   importing.value = true
   try {
     const project = await importDirectory(importForm.value.name.trim(), importForm.value.dir.trim())
-    ElMessage.success('目录导入成功')
+    ElMessage.success(t('compose.dirImported'))
     importVisible.value = false
     router.push(`/compose/${project.id}`)
   } finally {
@@ -114,7 +116,7 @@ async function handleImportFile(options: any) {
 
 async function onImport() {
   if (!importForm.value.name.trim() || !importForm.value.yaml.trim()) {
-    ElMessage.warning('请填写项目名称并选择 Compose 文件')
+    ElMessage.warning(t('compose.fileRequired'))
     return
   }
   importing.value = true
@@ -125,7 +127,7 @@ async function onImport() {
       yaml: importForm.value.yaml,
       source: 'IMPORTED'
     })
-    ElMessage.success('项目导入成功')
+    ElMessage.success(t('compose.imported'))
     importVisible.value = false
     router.push(`/compose/${project.id}`)
   } finally {
@@ -135,11 +137,11 @@ async function onImport() {
 
 async function onCreate() {
   if (!createForm.value.name.trim()) {
-    ElMessage.warning('请输入项目名称')
+    ElMessage.warning(t('compose.nameRequired'))
     return
   }
   if (!createForm.value.yaml.trim()) {
-    ElMessage.warning('请输入 Compose YAML')
+    ElMessage.warning(t('compose.yamlRequired'))
     return
   }
   creating.value = true
@@ -150,7 +152,7 @@ async function onCreate() {
       yaml: createForm.value.yaml,
       env: createForm.value.env
     })
-    ElMessage.success('项目创建成功')
+    ElMessage.success(t('compose.created'))
     createVisible.value = false
     router.push(`/compose/${project.id}`)
   } finally {
@@ -174,9 +176,9 @@ async function confirmDelete() {
   }
   try {
     await ElMessageBox.confirm(
-      `将停止并删除项目 ${deleteTarget.value.projectName} 的容器和网络，该操作不可恢复，是否继续？`,
-      '危险操作确认',
-      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+      t('compose.deleteConfirm', { name: deleteTarget.value.projectName }),
+      t('compose.dangerTitle'),
+      { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return
@@ -188,7 +190,7 @@ async function confirmDelete() {
       deleteOptions.value.removeVolumes,
       deleteOptions.value.deleteFiles
     )
-    ElMessage.success('项目已删除')
+    ElMessage.success(t('compose.deleted'))
     deleteVisible.value = false
     load()
   } finally {
@@ -226,7 +228,7 @@ onMounted(load)
       <el-table-column prop="serviceCount" :label="t('ui.服务数')" width="90" />
       <el-table-column :label="t('ui.来源')" width="110">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.source === 'CREATED' ? 'success' : 'info'">{{ row.source }}</el-tag>
+          <el-tag size="small" :type="row.source === 'CREATED' ? 'success' : 'info'">{{ statusLabel(row.source) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="lastDeployedAt" :label="t('ui.最后部署')" width="210" show-overflow-tooltip />
@@ -253,7 +255,7 @@ onMounted(load)
     <el-dialog v-model="createVisible" :title="t('ui.创建 Compose 项目')" width="720px">
       <el-form label-width="100px">
         <el-form-item :label="t('ui.项目名称')" required>
-          <el-input v-model="createForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
+          <el-input v-model="createForm.name" :placeholder="t('compose.namePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.项目描述')">
           <el-input v-model="createForm.description" />
@@ -261,8 +263,8 @@ onMounted(load)
         <el-form-item :label="t('ui.Compose YAML')" required>
           <el-input v-model="createForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
         </el-form-item>
-        <el-form-item :label="t('ui..env 文件')">
-          <el-input v-model="createForm.env" type="textarea" :rows="4" placeholder="可选，每行 KEY=VALUE" />
+        <el-form-item :label="t('ui.env文件')">
+          <el-input v-model="createForm.env" type="textarea" :rows="4" :placeholder="t('compose.envPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -274,21 +276,21 @@ onMounted(load)
     <el-dialog v-model="importVisible" :title="t('ui.导入 Compose 项目')" width="720px">
       <el-form label-width="100px">
         <el-form-item :label="t('ui.项目名称')" required>
-          <el-input v-model="importForm.name" placeholder="仅小写字母、数字、下划线、短横线" />
+          <el-input v-model="importForm.name" :placeholder="t('compose.namePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.项目描述')">
           <el-input v-model="importForm.description" />
         </el-form-item>
         <el-form-item :label="t('ui.Compose 文件')">
           <el-upload :show-file-list="false" :http-request="handleImportFile" accept=".yml,.yaml">
-            <el-button>选择 .yml / .yaml 文件</el-button>
+            <el-button>{{ t('compose.selectComposeFile') }}</el-button>
           </el-upload>
         </el-form-item>
         <el-form-item :label="t('ui.YAML 内容')">
           <el-input v-model="importForm.yaml" type="textarea" :rows="12" class="yaml-textarea" />
         </el-form-item>
         <el-form-item :label="t('ui.从目录导入')">
-          <el-input v-model="importForm.dir" placeholder="data/compose 下的目录名" />
+          <el-input v-model="importForm.dir" :placeholder="t('compose.dirPlaceholder')" />
           <el-button class="dir-button" @click="onImportDir">{{ t('ui.从目录导入') }}</el-button>
         </el-form-item>
       </el-form>
@@ -302,7 +304,7 @@ onMounted(load)
       <el-alert
         type="info"
         :closable="false"
-        title="外部项目由 Docker CLI 创建，DockerPilot 无法确认其源文件位置，仅作只读展示。"
+        :title="t('compose.externalReadonlyWarning')"
       />
       <el-table :data="externalProjects" border size="small" style="margin-top: 12px">
         <el-table-column prop="name" :label="t('ui.项目名称')" min-width="180" />
@@ -312,17 +314,17 @@ onMounted(load)
       <el-empty v-if="externalProjects.length === 0" :description="t('ui.暂无外部项目')" />
     </el-dialog>
 
-    <el-dialog v-model="deleteVisible" title="删除 Compose 项目" width="480px">
+    <el-dialog v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
       <el-alert
         type="warning"
         :closable="false"
-        title="将执行 compose down，删除项目容器和网络；持久化数据卷默认保留。"
+        :title="t('compose.deleteWarning')"
       />
-      <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
-      <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">删除项目文件目录</el-checkbox>
+      <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">{{ t('compose.removeAnonymousVolumes') }}</el-checkbox>
+      <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">{{ t('compose.deleteFiles') }}</el-checkbox>
       <template #footer>
-        <el-button @click="deleteVisible = false">取消</el-button>
-        <el-button type="danger" :loading="deleting" @click="confirmDelete">确认删除</el-button>
+        <el-button @click="deleteVisible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="danger" :loading="deleting" @click="confirmDelete">{{ t('common.delete') }}</el-button>
       </template>
     </el-dialog>
   </div>

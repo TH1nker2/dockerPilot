@@ -25,10 +25,12 @@ import {
 } from '../api/compose'
 import { getTask, type SysTask } from '../api/task'
 import type { ContainerItem } from '../api/container'
+import { useStatusLabel } from '../composables/useStatusLabel'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 const projectId = Number(route.params.id)
 
 const project = ref<ComposeProject | null>(null)
@@ -104,7 +106,7 @@ async function onSave() {
     yaml: yamlText.value,
     env: envText.value
   })
-  ElMessage.success('已保存并生成新版本')
+  ElMessage.success(t('compose.saveSuccess'))
   await load()
 }
 
@@ -120,13 +122,13 @@ async function onUp() {
 
 async function onStop() {
   await stopProject(projectId)
-  ElMessage.success('项目已停止')
+  ElMessage.success(t('compose.stopSuccess'))
   await loadContainers()
 }
 
 async function onRestart() {
   await restartProject(projectId)
-  ElMessage.success('项目已重启')
+  ElMessage.success(t('compose.restartSuccess'))
   await loadContainers()
 }
 
@@ -157,9 +159,9 @@ async function openDiff(versionNo: number) {
 async function onRestore(versionNo: number) {
   try {
     await ElMessageBox.confirm(
-      `将把当前 Compose YAML 恢复为版本 v${versionNo}，并生成一个新版本，是否继续？`,
-      '恢复版本',
-      { type: 'warning', confirmButtonText: '恢复', cancelButtonText: '取消' }
+      t('compose.restorePrompt', { version: versionNo }),
+      t('compose.restoreTitle'),
+      { type: 'warning', confirmButtonText: t('compose.restoreAction'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return
@@ -167,7 +169,7 @@ async function onRestore(versionNo: number) {
   const detail = await restoreVersion(projectId, versionNo)
   applyDetail(detail)
   diffVisible.value = false
-  ElMessage.success('版本已恢复')
+  ElMessage.success(t('compose.restored'))
 }
 
 function openDelete() {
@@ -178,9 +180,9 @@ function openDelete() {
 async function confirmDelete() {
   try {
     await ElMessageBox.confirm(
-      '将执行 compose down 并删除该项目，该操作不可恢复，是否继续？',
-      '危险操作确认',
-      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+      t('compose.deleteWarning'),
+      t('compose.dangerTitle'),
+      { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return
@@ -188,7 +190,7 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await deleteProject(projectId, deleteOptions.value.removeVolumes, deleteOptions.value.deleteFiles)
-    ElMessage.success('项目已删除')
+    ElMessage.success(t('compose.deleted'))
     router.push('/compose')
   } finally {
     deleting.value = false
@@ -240,7 +242,7 @@ onBeforeUnmount(clearTaskTimer)
           <div class="project-title">
             {{ project.projectName }}
             <el-tag size="small" :type="project.source === 'CREATED' ? 'success' : 'info'">
-              {{ project.source }}
+              {{ statusLabel(project.source) }}
             </el-tag>
           </div>
           <div class="project-meta">
@@ -266,8 +268,8 @@ onBeforeUnmount(clearTaskTimer)
       <el-col :span="17">
         <YamlEditor v-model="yamlText" height="600px" />
         <el-card class="env-card">
-          <template #header>{{ t('ui..env 文件（可选）') }}</template>
-          <el-input v-model="envText" type="textarea" :rows="4" placeholder="每行 KEY=VALUE" />
+          <template #header>{{ t('ui.env文件可选') }}</template>
+          <el-input v-model="envText" type="textarea" :rows="4" :placeholder="t('compose.envPlaceholder')" />
         </el-card>
         <el-card class="containers-card">
           <template #header>{{ t('ui.项目容器') }}</template>
@@ -275,7 +277,7 @@ onBeforeUnmount(clearTaskTimer)
             <el-table-column prop="name" :label="t('ui.容器')" min-width="200" show-overflow-tooltip />
             <el-table-column :label="t('ui.状态')" width="110">
               <template #default="{ row }">
-                <el-tag size="small" :type="row.state === 'running' ? 'success' : 'info'">{{ row.state }}</el-tag>
+                <el-tag size="small" :type="row.state === 'running' ? 'success' : 'info'">{{ statusLabel(row.state) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="status" :label="t('ui.状态详情')" min-width="180" show-overflow-tooltip />
@@ -286,7 +288,7 @@ onBeforeUnmount(clearTaskTimer)
       <el-col :span="7">
         <el-card>
           <template #header>{{ t('ui.版本历史') }}</template>
-          <div v-if="versions.length === 0" class="muted">暂无版本</div>
+          <div v-if="versions.length === 0" class="muted">{{ t('compose.noVersions') }}</div>
           <div v-for="version in versions" :key="version.id" class="version-item">
             <div class="version-head">
               <span class="version-no">v{{ version.versionNo }}</span>
@@ -309,7 +311,7 @@ onBeforeUnmount(clearTaskTimer)
           :closable="false"
           :title="validation.valid ? t('ui.校验通过') : `${t('ui.校验失败')} (${validation.exitCode})`"
         />
-        <pre class="output-box">{{ validation.output || '无输出' }}</pre>
+        <pre class="output-box">{{ validation.output || t('compose.noOutput') }}</pre>
       </template>
       <template #footer>
         <el-button @click="validationVisible = false">{{ t('ui.关闭') }}</el-button>
@@ -319,7 +321,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
-          <el-tag :type="statusTag[currentTask.status] || 'info'">{{ currentTask.status }}</el-tag>
+          <el-tag :type="statusTag[currentTask.status] || 'info'">{{ statusLabel(currentTask.status) }}</el-tag>
           <span>{{ currentTask.taskName }}</span>
         </div>
         <el-progress
@@ -335,7 +337,7 @@ onBeforeUnmount(clearTaskTimer)
     </el-dialog>
 
     <el-dialog v-model="logsVisible" :title="t('ui.项目日志')" width="72%">
-      <pre class="output-box logs-box">{{ logsText || '暂无日志' }}</pre>
+      <pre class="output-box logs-box">{{ logsText || t('compose.noLogs') }}</pre>
     </el-dialog>
 
     <el-dialog v-model="diffVisible" :title="t('ui.版本 Diff')" width="86%">
@@ -350,9 +352,9 @@ onBeforeUnmount(clearTaskTimer)
       <el-alert
         type="warning"
         :closable="false"
-        title="将停止并删除项目容器和网络，持久化数据卷默认保留。"
+        :title="t('compose.downWarning')"
       />
-      <el-checkbox v-model="downRemoveVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
+      <el-checkbox v-model="downRemoveVolumes" class="delete-option">{{ t('compose.removeAnonymousVolumes') }}</el-checkbox>
       <template #footer>
         <el-button @click="downVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="warning" @click="confirmDown">{{ t('ui.确认执行') }}</el-button>
@@ -363,10 +365,10 @@ onBeforeUnmount(clearTaskTimer)
       <el-alert
         type="warning"
         :closable="false"
-        title="将执行 compose down 并删除项目记录，该操作不可恢复。"
+        :title="t('compose.deleteWarning')"
       />
-      <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">同时删除匿名卷（-v）</el-checkbox>
-      <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">删除项目文件目录</el-checkbox>
+      <el-checkbox v-model="deleteOptions.removeVolumes" class="delete-option">{{ t('compose.removeAnonymousVolumes') }}</el-checkbox>
+      <el-checkbox v-model="deleteOptions.deleteFiles" class="delete-option">{{ t('compose.deleteFiles') }}</el-checkbox>
       <template #footer>
         <el-button @click="deleteVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="danger" :loading="deleting" @click="confirmDelete">{{ t('ui.确认删除') }}</el-button>

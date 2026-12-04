@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { listTasks, type SysTask } from '../api/task'
 import { downloadExport } from '../api/image'
+import { useStatusLabel } from '../composables/useStatusLabel'
 
 const items = ref<SysTask[]>([])
 const total = ref(0)
@@ -13,6 +14,7 @@ const status = ref('')
 const loading = ref(false)
 const autoRefresh = ref(true)
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 let timer: number | null = null
 
 const statusTag: Record<string, string> = {
@@ -64,9 +66,9 @@ function onAutoRefreshChange() {
 async function onDownload(row: SysTask) {
   try {
     await downloadExport(row.id, row.result)
-    ElMessage.success('下载已开始')
+    ElMessage.success(t('task.downloadStarted'))
   } catch (error: any) {
-    ElMessage.error(error?.message || '下载失败')
+    ElMessage.error(error?.message || t('task.downloadFailed'))
   }
 }
 
@@ -98,7 +100,7 @@ onBeforeUnmount(stopTimer)
       <el-table-column prop="taskName" :label="t('ui.任务')" min-width="220" show-overflow-tooltip />
       <el-table-column :label="t('ui.状态')" width="100">
         <template #default="{ row }">
-          <el-tag :type="statusTag[row.status] || 'info'" size="small">{{ row.status }}</el-tag>
+          <el-tag :type="statusTag[row.status] || 'info'" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :label="t('ui.进度')" width="160">

@@ -64,17 +64,17 @@ watch(
 
 async function onPasswordSubmit() {
   if (!passwordForm.value.oldPassword || !passwordForm.value.newPassword) {
-    ElMessage.warning('请填写原密码和新密码')
+    ElMessage.warning(t('password.required'))
     return
   }
   if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
-    ElMessage.warning('两次输入的新密码不一致')
+    ElMessage.warning(t('password.mismatch'))
     return
   }
   passwordSaving.value = true
   try {
     await changePassword(passwordForm.value.oldPassword, passwordForm.value.newPassword)
-    ElMessage.success('密码已修改，请重新登录')
+    ElMessage.success(t('password.changed'))
     passwordVisible.value = false
     auth.logout()
     router.push('/login')
@@ -172,7 +172,7 @@ async function onPasswordSubmit() {
                 {{ localeStore.locale === 'zh-CN' ? t('language.zh') : t('language.en') }}
               </span>
               <span class="locale-compact">
-                {{ localeStore.locale === 'zh-CN' ? '中' : 'EN' }}
+                {{ localeStore.locale === 'zh-CN' ? t('language.zhShort') : t('language.enShort') }}
               </span>
               <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6">
                 <path d="m4 6 4 4 4-4" />
@@ -200,13 +200,13 @@ async function onPasswordSubmit() {
 
   <el-dialog v-model="passwordVisible" :title="t('header.changePassword')" width="440px">
     <el-form label-width="90px">
-      <el-form-item label="原密码">
+      <el-form-item :label="t('password.oldPassword')">
         <el-input v-model="passwordForm.oldPassword" type="password" show-password />
       </el-form-item>
-      <el-form-item label="新密码">
+      <el-form-item :label="t('password.newPassword')">
         <el-input v-model="passwordForm.newPassword" type="password" show-password />
       </el-form-item>
-      <el-form-item label="确认新密码">
+      <el-form-item :label="t('password.confirmPassword')">
         <el-input v-model="passwordForm.confirmPassword" type="password" show-password />
       </el-form-item>
     </el-form>

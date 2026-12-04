@@ -3,9 +3,11 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listAuditLogs, type AuditLog } from '../api/audit'
 import { downloadSystemLog, getSystemLogs } from '../api/log'
+import { useStatusLabel } from '../composables/useStatusLabel'
 
 const activeTab = ref('audit')
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 const items = ref<AuditLog[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -97,7 +99,7 @@ onMounted(load)
         <el-table-column prop="paramsSummary" :label="t('ui.参数摘要')" min-width="200" show-overflow-tooltip />
         <el-table-column :label="t('ui.结果')" width="100">
         <template #default="{ row }">
-          <el-tag size="small" :type="resultTag[row.result] || 'info'">{{ row.result }}</el-tag>
+          <el-tag size="small" :type="resultTag[row.result] || 'info'">{{ statusLabel(row.result) }}</el-tag>
         </template>
       </el-table-column>
         <el-table-column :label="t('ui.耗时')" width="100">

@@ -2,6 +2,16 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import i18n from '../i18n'
 
+export class ApiError extends Error {
+  readonly code?: number
+
+  constructor(message: string, code?: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
+
 const request = axios.create({
   baseURL: '/api/v1',
   timeout: 30000
@@ -33,13 +43,13 @@ request.interceptors.response.use(
       localStorage.removeItem('dockerpilot_token')
       localStorage.removeItem('dockerpilot_username')
       window.location.href = '/login'
-      return Promise.reject(new Error(body.message || '未登录'))
+      return Promise.reject(new ApiError(i18n.global.t('error.401'), 401))
     }
     const message = localizedMessage(body?.code, i18n.global.t('error.generic'))
     if (!(response.config as any).silent) {
       ElMessage.error(message)
     }
-    return Promise.reject(new Error(message))
+    return Promise.reject(new ApiError(message, body?.code))
   },
   (error) => {
     if (error.response?.status === 401) {
@@ -54,7 +64,7 @@ request.interceptors.response.use(
     if (error.response?.status !== 401 && !(error.config as any)?.silent) {
       ElMessage.error(message)
     }
-    return Promise.reject(new Error(message))
+    return Promise.reject(new ApiError(message, error.response?.status))
   }
 )
 

@@ -1,4 +1,5 @@
 import request from './request'
+import i18n from '../i18n'
 
 export interface SystemInfo {
   version: string
@@ -35,7 +36,7 @@ export async function downloadBackup(name: string) {
     headers: { Authorization: `Bearer ${token}` }
   })
   if (!resp.ok) {
-    throw new Error(`下载失败: HTTP ${resp.status}`)
+    throw new Error(i18n.global.t('error.downloadFailed'))
   }
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)

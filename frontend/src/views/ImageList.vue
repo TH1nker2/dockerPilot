@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { useStatusLabel } from '../composables/useStatusLabel'
 import {
   buildImage,
   downloadExport,
@@ -21,6 +22,7 @@ import { getTask, type SysTask } from '../api/task'
 
 const items = ref<ImageItem[]>([])
 const { t } = useI18n()
+const statusLabel = useStatusLabel()
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
@@ -90,13 +92,13 @@ function onSelectionChange(rows: ImageItem[]) {
 
 async function onPull() {
   if (!pullForm.value.repository) {
-    ElMessage.warning('请输入镜像仓库地址')
+    ElMessage.warning(t('image.repositoryRequired'))
     return
   }
   pullLoading.value = true
   try {
     await pullImage(pullForm.value.repository, pullForm.value.tag || 'latest')
-    ElMessage.success('镜像拉取成功')
+    ElMessage.success(t('image.pulled'))
     pullVisible.value = false
     load()
   } finally {
@@ -123,21 +125,21 @@ function openPush(row: ImageItem) {
 
 async function onPush() {
   if (!pushForm.value.repository) {
-    ElMessage.warning('请输入目标仓库')
+    ElMessage.warning(t('image.targetRequired'))
     return
   }
   await pushImage(pushForm.value.repository, pushForm.value.tag || 'latest')
-  ElMessage.success('镜像推送成功')
+  ElMessage.success(t('image.pushed'))
   pushVisible.value = false
 }
 
 async function onTag() {
   if (!tagForm.value.repository) {
-    ElMessage.warning('请输入目标仓库')
+    ElMessage.warning(t('image.targetRequired'))
     return
   }
   await tagImage(tagImageId.value, tagForm.value.repository, tagForm.value.tag || 'latest')
-  ElMessage.success('标签添加成功')
+  ElMessage.success(t('image.tagged'))
   tagVisible.value = false
   load()
 }
@@ -156,15 +158,15 @@ async function onContainers(row: ImageItem) {
 async function onRemove(row: ImageItem) {
   try {
     await ElMessageBox.confirm(
-      `确定要删除镜像 ${row.repoTags[0] || row.id.substring(0, 19)} 吗？该操作不可恢复。`,
-      '危险操作确认',
-      { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' }
+      t('image.deleteConfirm', { name: row.repoTags[0] || row.id.substring(0, 19) }),
+      t('image.dangerTitle'),
+      { type: 'warning', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return
   }
   await removeImage(row.id, true)
-  ElMessage.success('镜像删除成功')
+  ElMessage.success(t('image.deleted'))
   load()
 }
 
@@ -173,7 +175,7 @@ async function onExport() {
     .map((image) => image.repoTags.find((tag) => tag !== '<none>:<none>'))
     .filter((tag): tag is string => Boolean(tag))
   if (refs.length === 0) {
-    ElMessage.warning('所选镜像没有可导出的标签')
+    ElMessage.warning(t('image.noTagToExport'))
     return
   }
   const task = await exportImages(refs)
@@ -188,7 +190,7 @@ async function handleUpload(options: any) {
     const task = await importImage(file, (percent) => {
       uploadPercent.value = percent
     })
-    ElMessage.success('导入任务已创建')
+    ElMessage.success(t('image.importCreated'))
     openTask(task)
     options.onSuccess?.(task)
   } catch (error) {
@@ -211,7 +213,7 @@ function handleBuildFile(options: any) {
 
 async function onBuild() {
   if (!buildFile.value || !buildForm.value.tag.trim()) {
-    ElMessage.warning('请填写镜像名称并选择构建上下文 tar')
+    ElMessage.warning(t('image.buildRequired'))
     return
   }
   building.value = true
@@ -265,9 +267,9 @@ async function onDownload() {
   }
   try {
     await downloadExport(currentTask.value.id, currentTask.value.result)
-    ElMessage.success('下载已开始')
+    ElMessage.success(t('image.downloadStarted'))
   } catch (error: any) {
-    ElMessage.error(error?.message || '下载失败')
+    ElMessage.error(error?.message || t('image.downloadFailed'))
   }
 }
 
@@ -365,7 +367,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="pullVisible" :title="t('ui.拉取镜像')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.仓库地址')">
-          <el-input v-model="pullForm.repository" placeholder="例如 docker.m.daocloud.io/library/alpine" />
+          <el-input v-model="pullForm.repository" :placeholder="t('image.pullRepositoryPlaceholder')" />
         </el-form-item>
         <el-form-item label="Tag">
           <el-input v-model="pullForm.tag" placeholder="latest" />
@@ -380,7 +382,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="tagVisible" :title="t('ui.镜像标签')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.目标仓库')">
-          <el-input v-model="tagForm.repository" placeholder="例如 dockerpilot/my-image" />
+          <el-input v-model="tagForm.repository" :placeholder="t('image.tagRepositoryPlaceholder')" />
         </el-form-item>
         <el-form-item label="Tag">
           <el-input v-model="tagForm.tag" placeholder="latest" />
@@ -395,7 +397,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="pushVisible" :title="t('ui.推送镜像')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.目标仓库')">
-          <el-input v-model="pushForm.repository" placeholder="例如 registry.example.com/team/app" />
+          <el-input v-model="pushForm.repository" :placeholder="t('image.pushRepositoryPlaceholder')" />
         </el-form-item>
         <el-form-item label="Tag">
           <el-input v-model="pushForm.tag" placeholder="latest" />
@@ -410,7 +412,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="buildVisible" :title="t('ui.构建镜像')" width="520px">
       <el-form label-width="110px">
         <el-form-item :label="t('ui.镜像名称')">
-          <el-input v-model="buildForm.tag" placeholder="例如 dockerpilot/my-app:1.0.0" />
+          <el-input v-model="buildForm.tag" :placeholder="t('image.buildTagPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('ui.Dockerfile')">
           <el-input v-model="buildForm.dockerfile" placeholder="Dockerfile" />
@@ -424,7 +426,7 @@ onBeforeUnmount(clearTaskTimer)
         <el-alert
           type="info"
           :closable="false"
-          title="离线构建不会自动拉取基础镜像，请确保基础镜像已存在于本地。"
+          :title="t('image.offlineBuildWarning')"
         />
       </el-form>
       <template #footer>
@@ -460,7 +462,7 @@ onBeforeUnmount(clearTaskTimer)
     <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
-          <el-tag :type="statusTag[currentTask.status] || 'info'">{{ currentTask.status }}</el-tag>
+          <el-tag :type="statusTag[currentTask.status] || 'info'">{{ statusLabel(currentTask.status) }}</el-tag>
           <span class="task-name">{{ currentTask.taskName }}</span>
         </div>
         <el-progress

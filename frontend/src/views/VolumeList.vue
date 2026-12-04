@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
+import { ApiError } from '../api/request'
 import {
   createVolume,
   getVolume,
@@ -31,11 +32,11 @@ async function load() {
 
 async function onCreate() {
   if (!createForm.value.name.trim()) {
-    ElMessage.warning('请输入数据卷名称')
+    ElMessage.warning(t('volume.nameRequired'))
     return
   }
   await createVolume(createForm.value.name.trim(), createForm.value.driver)
-  ElMessage.success('数据卷创建成功')
+  ElMessage.success(t('volume.created'))
   createVisible.value = false
   load()
 }
@@ -43,8 +44,8 @@ async function onCreate() {
 async function onRemove(row: VolumeItem) {
   try {
     await ElMessageBox.confirm(
-      `确定删除数据卷 ${row.name} 吗？删除后数据不可恢复。`,
-      '危险操作确认',
+      t('volume.deleteConfirm', { name: row.name }),
+      t('volume.dangerTitle'),
       { type: 'warning' }
     )
   } catch {
@@ -52,20 +53,24 @@ async function onRemove(row: VolumeItem) {
   }
   try {
     await removeVolume(row.name, false)
-    ElMessage.success('数据卷已删除')
+    ElMessage.success(t('volume.deleted'))
     load()
   } catch (error: any) {
-    if (error?.message?.includes('正在被容器使用')) {
+    if (error instanceof ApiError && error.code === 409) {
       try {
-        await ElMessageBox.confirm(`${error.message}，是否强制删除？`, '强制删除', { type: 'error' })
+        await ElMessageBox.confirm(
+          t('volume.forceDeleteConfirm'),
+          t('volume.forceDeleteTitle'),
+          { type: 'error' }
+        )
         await removeVolume(row.name, true)
-        ElMessage.success('数据卷已强制删除')
+        ElMessage.success(t('volume.forceDeleted'))
         load()
       } catch {
-        // 用户取消
+        // User cancelled.
       }
     } else {
-      ElMessage.error(error?.message || '删除失败')
+      ElMessage.error(error?.message || t('volume.deleteFailed'))
     }
   }
 }

@@ -1,4 +1,5 @@
 import request from './request'
+import i18n from '../i18n'
 
 export interface ContainerItem {
   id: string
@@ -104,7 +105,7 @@ export async function downloadContainerLogs(id: string) {
     headers: { Authorization: `Bearer ${token}` }
   })
   if (!resp.ok) {
-    throw new Error(`下载失败: HTTP ${resp.status}`)
+    throw new Error(i18n.global.t('error.downloadFailed'))
   }
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)
@@ -127,7 +128,7 @@ export async function streamContainerLogs(
     }
   })
   if (!resp.ok || !resp.body) {
-    throw new Error(`日志请求失败: HTTP ${resp.status}`)
+    throw new Error(i18n.global.t('error.logRequestFailed'))
   }
   const reader = resp.body.getReader()
   const decoder = new TextDecoder()

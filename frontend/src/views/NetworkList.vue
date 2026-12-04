@@ -38,23 +38,27 @@ async function load() {
 
 async function onCreate() {
   if (!createForm.value.name.trim()) {
-    ElMessage.warning('请输入网络名称')
+    ElMessage.warning(t('network.nameRequired'))
     return
   }
   await createNetwork(createForm.value.name.trim(), createForm.value.driver)
-  ElMessage.success('网络创建成功')
+  ElMessage.success(t('network.created'))
   createVisible.value = false
   load()
 }
 
 async function onRemove(row: NetworkItem) {
   try {
-    await ElMessageBox.confirm(`确定删除网络 ${row.name} 吗？`, '危险操作确认', { type: 'warning' })
+    await ElMessageBox.confirm(
+      t('network.deleteConfirm', { name: row.name }),
+      t('network.dangerTitle'),
+      { type: 'warning' }
+    )
   } catch {
     return
   }
   await removeNetwork(row.id)
-  ElMessage.success('网络已删除')
+  ElMessage.success(t('network.deleted'))
   load()
 }
 
@@ -73,23 +77,27 @@ async function openConnect(row: NetworkItem) {
 
 async function onConnect() {
   if (!targetContainer.value) {
-    ElMessage.warning('请选择容器')
+    ElMessage.warning(t('network.containerRequired'))
     return
   }
   await connectNetwork(connectNetworkId.value, targetContainer.value)
-  ElMessage.success('容器已连接网络')
+  ElMessage.success(t('network.connected'))
   connectVisible.value = false
   load()
 }
 
 async function onDisconnect(networkId: string, containerId: string) {
   try {
-    await ElMessageBox.confirm('确定断开该容器与网络的连接吗？', '操作确认', { type: 'warning' })
+    await ElMessageBox.confirm(
+      t('network.disconnectConfirm'),
+      t('network.operationTitle'),
+      { type: 'warning' }
+    )
   } catch {
     return
   }
   await disconnectNetwork(networkId, containerId)
-  ElMessage.success('已断开连接')
+  ElMessage.success(t('network.disconnected'))
   if (detail.value) {
     detail.value = await getNetwork(detail.value.id)
   }
@@ -148,7 +156,7 @@ onMounted(load)
           <el-descriptions-item :label="t('ui.驱动')">{{ detail.driver }}</el-descriptions-item>
           <el-descriptions-item label="Subnet">{{ detail.subnet || '-' }}</el-descriptions-item>
           <el-descriptions-item label="Gateway">{{ detail.gateway || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="Internal">{{ detail.internal ? '是' : '否' }}</el-descriptions-item>
+          <el-descriptions-item label="Internal">{{ detail.internal ? t('common.yes') : t('common.no') }}</el-descriptions-item>
         </el-descriptions>
         <el-divider>{{ t('ui.关联容器') }}</el-divider>
         <el-empty v-if="!detail.containers?.length" :description="t('ui.暂无关联容器')" />
