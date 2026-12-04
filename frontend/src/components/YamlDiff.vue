@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import * as monaco from 'monaco-editor'
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import type * as Monaco from 'monaco-editor'
 import { useThemeStore } from '../stores/theme'
-
-;(self as any).MonacoEnvironment = {
-  getWorker() {
-    return new EditorWorker()
-  }
-}
+import { loadMonaco } from '../utils/monaco'
 
 const props = withDefaults(
   defineProps<{
@@ -23,11 +17,16 @@ const props = withDefaults(
 
 const themeStore = useThemeStore()
 const container = ref<HTMLElement | null>(null)
-let editor: monaco.editor.IStandaloneDiffEditor | null = null
-let originalModel: monaco.editor.ITextModel | null = null
-let modifiedModel: monaco.editor.ITextModel | null = null
+let monaco: typeof Monaco | null = null
+let editor: Monaco.editor.IStandaloneDiffEditor | null = null
+let originalModel: Monaco.editor.ITextModel | null = null
+let modifiedModel: Monaco.editor.ITextModel | null = null
+let disposed = false
 
 function buildModels() {
+  if (!monaco) {
+    return
+  }
   originalModel?.dispose()
   modifiedModel?.dispose()
   originalModel = monaco.editor.createModel(props.original, 'yaml')
@@ -35,10 +34,12 @@ function buildModels() {
   editor?.setModel({ original: originalModel, modified: modifiedModel })
 }
 
-onMounted(() => {
-  if (!container.value) {
+onMounted(async () => {
+  const monacoModule = await loadMonaco()
+  if (disposed || !container.value) {
     return
   }
+  monaco = monacoModule as typeof Monaco
   editor = monaco.editor.createDiffEditor(container.value, {
     theme: themeStore.theme === 'dark' ? 'vs-dark' : 'vs',
     readOnly: true,
@@ -58,14 +59,17 @@ watch(
 watch(
   () => themeStore.theme,
   (value) => {
-    monaco.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
+    monaco?.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
   }
 )
 
 onBeforeUnmount(() => {
+  disposed = true
   editor?.dispose()
   originalModel?.dispose()
   modifiedModel?.dispose()
+  editor = null
+  monaco = null
 })
 </script>
 

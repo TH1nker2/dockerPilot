@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import * as echarts from 'echarts'
+import * as echarts from 'echarts/core'
+import { LineChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import {
@@ -15,8 +18,10 @@ import {
 } from '../api/monitor'
 import { useThemeStore } from '../stores/theme'
 
+echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
+
 const themeStore = useThemeStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const activeTab = ref('host')
 const host = ref<HostView | null>(null)
 const hostHistory = ref<HostMetric[]>([])
@@ -60,20 +65,20 @@ function initHostChart() {
   hostChart.setOption({
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
-    legend: { data: ['CPU %', '内存 %'] },
+    legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryPercentLegend')] },
     grid: { left: 45, right: 20, top: 40, bottom: 30 },
     xAxis: { type: 'category', data: hostHistory.value.map((item) => item.sampledAt.slice(11, 19)) },
     yAxis: { type: 'value', max: 100 },
     series: [
       {
-        name: 'CPU %',
+        name: t('monitor.cpuLegend'),
         type: 'line',
         smooth: true,
         showSymbol: false,
         data: hostHistory.value.map((item) => item.cpuPercent ?? 0)
       },
       {
-        name: '内存 %',
+        name: t('monitor.memoryPercentLegend'),
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -92,20 +97,20 @@ function initContainerChart() {
   containerChart.setOption({
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
-    legend: { data: ['CPU %', '内存 MB'] },
+    legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryMbLegend')] },
     grid: { left: 45, right: 20, top: 40, bottom: 30 },
     xAxis: { type: 'category', data: containerHistory.value.map((item) => item.sampledAt.slice(11, 19)) },
     yAxis: { type: 'value' },
     series: [
       {
-        name: 'CPU %',
+        name: t('monitor.cpuLegend'),
         type: 'line',
         smooth: true,
         showSymbol: false,
         data: containerHistory.value.map((item) => item.cpuPercent ?? 0)
       },
       {
-        name: '内存 MB',
+        name: t('monitor.memoryMbLegend'),
         type: 'line',
         smooth: true,
         showSymbol: false,
@@ -142,7 +147,7 @@ async function refresh() {
       await loadContainers()
     }
   } catch (error: any) {
-    ElMessage.error(error?.message || '加载监控数据失败')
+    ElMessage.error(error?.message || t('monitor.loadFailed'))
   }
 }
 
@@ -152,6 +157,13 @@ async function onContainerChange() {
 
 watch(activeTab, () => refresh())
 watch(() => themeStore.theme, () => {
+  if (activeTab.value === 'host') {
+    initHostChart()
+  } else {
+    initContainerChart()
+  }
+})
+watch(locale, () => {
   if (activeTab.value === 'host') {
     initHostChart()
   } else {

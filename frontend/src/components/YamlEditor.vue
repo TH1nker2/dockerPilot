@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import * as monaco from 'monaco-editor'
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import type * as Monaco from 'monaco-editor'
 import { useThemeStore } from '../stores/theme'
 import { useI18n } from 'vue-i18n'
-
-;(self as any).MonacoEnvironment = {
-  getWorker() {
-    return new EditorWorker()
-  }
-}
+import { loadMonaco } from '../utils/monaco'
 
 const props = withDefaults(
   defineProps<{
@@ -31,13 +25,17 @@ const themeStore = useThemeStore()
 const { t } = useI18n()
 const container = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
-let editor: monaco.editor.IStandaloneCodeEditor | null = null
+let monaco: typeof Monaco | null = null
+let editor: Monaco.editor.IStandaloneCodeEditor | null = null
 let syncing = false
+let disposed = false
 
-onMounted(() => {
-  if (!container.value) {
+async function initializeEditor() {
+  const monacoModule = await loadMonaco()
+  if (disposed || !container.value) {
     return
   }
+  monaco = monacoModule as typeof Monaco
   editor = monaco.editor.create(container.value, {
     value: props.modelValue,
     language: 'yaml',
@@ -55,6 +53,10 @@ onMounted(() => {
       emit('update:modelValue', editor.getValue())
     }
   })
+}
+
+onMounted(() => {
+  void initializeEditor()
 })
 
 watch(
@@ -78,13 +80,15 @@ watch(
 watch(
   () => themeStore.theme,
   (value) => {
-    monaco.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
+    monaco?.editor.setTheme(value === 'dark' ? 'vs-dark' : 'vs')
   }
 )
 
 onBeforeUnmount(() => {
+  disposed = true
   editor?.dispose()
   editor = null
+  monaco = null
 })
 </script>
 
