@@ -18,6 +18,12 @@
 - DockerPilot 自身容器与自身 Compose 项目默认禁止停止/删除
 - 建议仅在内网开放 8080 端口
 
+## 配置 Docker Hub 镜像加速
+
+在「系统设置 → 镜像加速」查看目标 Engine 的生效地址。编辑和排序后复制生成的 JSON，将 `registry-mirrors` 合并到目标 Engine 当前使用的配置。保留其他字段，应用前备份并校验原配置。Linux 宿主由管理员重载 Docker，Docker Desktop 在 Docker Engine 设置中应用配置。
+
+回到 DockerPilot 刷新并核对地址和顺序。需要确认实际拉取是否经过加速服务时，请拉取目标 Engine 上尚未缓存的 Docker Hub 镜像，并核对服务日志。 [镜像加速需求](registry-mirror-requirements.md)
+
 ## 构建与交付
 
 ```bash

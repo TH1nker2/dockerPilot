@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useStatusLabel } from '../composables/useStatusLabel'
 import { localizeHealthMessage, localizeHealthName } from '../i18n/health'
+import RegistryMirrors from '../components/RegistryMirrors.vue'
 import {
   createBackup,
   downloadBackup,
@@ -183,6 +184,10 @@ onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns)
           <el-table-column prop="message" :label="t('ui.说明')" min-width="320" show-overflow-tooltip />
         </el-table>
       </el-card>
+    </el-tab-pane>
+
+    <el-tab-pane :label="t('mirrors.title')" name="mirrors" lazy>
+      <RegistryMirrors />
     </el-tab-pane>
 
     <el-tab-pane :label="t('ui.备份恢复')" name="backup">

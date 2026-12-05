@@ -27,6 +27,7 @@ public class SystemController {
     private final SystemConfigService configService;
     private final SystemBackupService backupService;
     private final SystemHealthService healthService;
+    private final RegistryMirrorService registryMirrorService;
     private final String appVersion;
     private final String dataDir;
     private final String dockerHost;
@@ -34,12 +35,14 @@ public class SystemController {
     public SystemController(SystemConfigService configService,
                             SystemBackupService backupService,
                             SystemHealthService healthService,
+                            RegistryMirrorService registryMirrorService,
                             @Value("${dockerpilot.version:0.1.0}") String appVersion,
                             @Value("${dockerpilot.data-dir}") String dataDir,
                             @Value("${dockerpilot.docker.host}") String dockerHost) {
         this.configService = configService;
         this.backupService = backupService;
         this.healthService = healthService;
+        this.registryMirrorService = registryMirrorService;
         this.appVersion = appVersion;
         this.dataDir = dataDir;
         this.dockerHost = dockerHost;
@@ -70,6 +73,11 @@ public class SystemController {
     @GetMapping("/health")
     public ApiResponse<List<SystemHealthService.HealthCheck>> health() {
         return ApiResponse.ok(healthService.check());
+    }
+
+    @GetMapping("/registry-mirrors")
+    public ApiResponse<RegistryMirrorService.MirrorState> registryMirrors() {
+        return ApiResponse.ok(registryMirrorService.read());
     }
 
     @PostMapping("/backup")
