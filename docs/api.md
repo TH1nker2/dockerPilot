@@ -82,10 +82,22 @@
 | 网络 | `GET/POST /networks`、`GET/DELETE /networks/{id}`、`GET /networks/{id}/containers`、`POST /networks/{id}/connect\|disconnect` |
 | 数据卷 | `GET/POST /volumes`、`GET/DELETE /volumes/{name}`、`GET /volumes/{name}/containers` |
 | 监控 | `GET /monitor/host`、`GET /monitor/host/history`、`GET /monitor/containers`、`GET /monitor/containers/{id}/history` |
-| 系统 | `GET /system/info`、`GET/PUT /system/config`、`GET /system/health`、`POST /system/backup`、`GET /system/backups`、`POST /system/restore` |
+| 系统 | `GET /system/info`、`GET/PUT /system/config`、`GET /system/health`、`GET /system/registry-mirrors`、`POST /system/backup`、`GET /system/backups`、`POST /system/restore` |
 | 审计 | `GET /audit/logs` |
 | 系统日志 | `GET /logs/system`、`GET /logs/system/download` |
 | 镜像构建 | `POST /images/build` |
 | 容器日志下载 | `GET /containers/{id}/logs/download` |
 | Compose 导入 | `GET /compose/projects/external`、`POST /compose/projects/import-dir` |
 | 容器终端 | WebSocket `/ws/containers/{id}/terminal?token=<JWT>` |
+
+### Docker Hub 镜像加速配置
+
+`GET /system/registry-mirrors` 返回目标 Engine 的当前状态，仅用于读取。
+
+| 字段 | 含义 |
+| --- | --- |
+| `status` | `AVAILABLE` 表示成功读取，`UNREACHABLE` 表示读取失败，`UNSUPPORTED` 表示 Engine 未返回受支持的列表 |
+| `endpoint`、`engineId`、`engineName` | 目标连接地址和 Engine 标识。Engine 标识可能为空 |
+| `operatingSystem` | Engine 报告的操作系统，读取失败时为空 |
+| `checkedAt` | ISO 8601 UTC 检查时间 |
+| `mirrors` | 按 Engine 返回顺序排列的地址。空数组表示未配置，读取失败或不支持时返回 `null` |

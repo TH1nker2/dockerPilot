@@ -23,12 +23,24 @@ export interface HealthCheck {
   message: string
 }
 
+export interface RegistryMirrorState {
+  status: 'AVAILABLE' | 'UNREACHABLE' | 'UNSUPPORTED'
+  endpoint: string
+  engineId: string | null
+  engineName: string | null
+  operatingSystem: string | null
+  checkedAt: string
+  mirrors: string[] | null
+}
+
 export const getSystemInfo = () => request.get('/system/info') as Promise<SystemInfo>
 export const getSystemConfig = () => request.get('/system/config') as Promise<Record<string, string>>
 export const updateSystemConfig = (values: Record<string, string>) => request.put('/system/config', values)
 export const createBackup = () => request.post('/system/backup') as Promise<BackupInfo>
 export const listBackups = () => request.get('/system/backups') as Promise<BackupInfo[]>
 export const getSystemHealth = () => request.get('/system/health') as Promise<HealthCheck[]>
+export const getRegistryMirrors = () =>
+  request.get<RegistryMirrorState>('/system/registry-mirrors', { silent: true })
 
 export async function downloadBackup(name: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''
