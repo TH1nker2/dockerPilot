@@ -131,9 +131,11 @@ Weights stay between 560 and 720. Thin weights are not used for small text.
 
 At 820 px and below, the sidebar becomes a dismissible off-canvas navigation
 layer. A labelled menu button exposes it, the content area receives the full
-viewport width, and choosing a destination closes the navigation. At 640 px
-and below, the decorative account pill is removed while theme, language and
-sign-out remain available.
+viewport width, and choosing a destination closes the navigation. The current
+area title can wrap in the compact header. At 1080 px and below, the account
+menu offers password changes and sign-out. At 640 px and below, the language
+button uses the short locale label. At 600 px and below, system information
+uses one label-value pair per row and host monitoring cards stack vertically.
 
 ### Login
 
@@ -151,8 +153,9 @@ the statement becomes a compact banner above the form.
   preserved horizontal alignment. Destructive operations use the danger role.
 - **Inputs:** 36–46 px height, visible border, accent focus ring and persistent
   keyboard focus outline.
-- **Dialogs:** 18 px radius, border plus float shadow, clear cancel and primary
-  actions.
+- **Dialogs and drawers:** Attach overlays to the document body so they cover
+  the viewport. Dialogs use an 18 px radius, border and float shadow. The
+  dialog body scrolls when needed and its header and actions stay visible.
 - **Theme and language:** retained in the top bar because both are confirmed
   product capabilities.
 

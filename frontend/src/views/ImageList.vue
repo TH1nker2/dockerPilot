@@ -364,7 +364,7 @@ onBeforeUnmount(clearTaskTimer)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="pullVisible" :title="t('ui.拉取镜像')" width="460px">
+    <el-dialog append-to-body v-model="pullVisible" :title="t('ui.拉取镜像')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.仓库地址')">
           <el-input v-model="pullForm.repository" :placeholder="t('image.pullRepositoryPlaceholder')" />
@@ -379,7 +379,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="tagVisible" :title="t('ui.镜像标签')" width="460px">
+    <el-dialog append-to-body v-model="tagVisible" :title="t('ui.镜像标签')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.目标仓库')">
           <el-input v-model="tagForm.repository" :placeholder="t('image.tagRepositoryPlaceholder')" />
@@ -394,7 +394,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="pushVisible" :title="t('ui.推送镜像')" width="460px">
+    <el-dialog append-to-body v-model="pushVisible" :title="t('ui.推送镜像')" width="460px">
       <el-form label-width="90px">
         <el-form-item :label="t('ui.目标仓库')">
           <el-input v-model="pushForm.repository" :placeholder="t('image.pushRepositoryPlaceholder')" />
@@ -409,7 +409,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="buildVisible" :title="t('ui.构建镜像')" width="520px">
+    <el-dialog append-to-body v-model="buildVisible" :title="t('ui.构建镜像')" width="520px">
       <el-form label-width="110px">
         <el-form-item :label="t('ui.镜像名称')">
           <el-input v-model="buildForm.tag" :placeholder="t('image.buildTagPlaceholder')" />
@@ -435,7 +435,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" :title="t('ui.镜像详情')" size="45%">
+    <el-drawer append-to-body v-model="detailVisible" :title="t('ui.镜像详情')" size="45%">
       <template v-if="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="ID">{{ detail.id }}</el-descriptions-item>
@@ -454,12 +454,12 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-drawer>
 
-    <el-dialog v-model="containersVisible" :title="t('ui.关联容器')" width="500px">
+    <el-dialog append-to-body v-model="containersVisible" :title="t('ui.关联容器')" width="500px">
       <el-empty v-if="containerNames.length === 0" :description="t('ui.暂无容器使用该镜像')" />
       <el-tag v-for="name in containerNames" :key="name" class="container-tag">{{ name }}</el-tag>
     </el-dialog>
 
-    <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
+    <el-dialog append-to-body v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
           <el-tag :type="statusTag[currentTask.status] || 'info'">{{ statusLabel(currentTask.status) }}</el-tag>

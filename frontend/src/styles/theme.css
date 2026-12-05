@@ -260,11 +260,30 @@ textarea {
 }
 
 .el-dialog {
+  display: flex;
+  max-height: calc(100dvh - min(15vh, 72px) - 16px);
+  flex-direction: column;
+  margin-top: min(15vh, 72px);
+  margin-bottom: 16px;
   border-radius: 18px;
+}
+
+.el-dialog__header,
+.el-dialog__footer {
+  flex: none;
+}
+
+.el-dialog__body {
+  min-height: 0;
+  overflow: auto;
 }
 
 .el-drawer {
   border-radius: 18px 0 0 18px;
+}
+
+.el-drawer__body .el-descriptions__content {
+  overflow-wrap: anywhere;
 }
 
 .el-dialog__header,

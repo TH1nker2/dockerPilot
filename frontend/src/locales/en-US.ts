@@ -39,6 +39,7 @@ export default {
     settings: 'Settings'
   },
   header: {
+    account: 'Account menu',
     changePassword: 'Change Password',
     logout: 'Sign Out',
     themeLight: 'Switch to light theme',

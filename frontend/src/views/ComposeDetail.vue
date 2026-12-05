@@ -304,7 +304,7 @@ onBeforeUnmount(clearTaskTimer)
       </el-col>
     </el-row>
 
-    <el-dialog v-model="validationVisible" :title="t('ui.Compose 配置校验')" width="640px">
+    <el-dialog append-to-body v-model="validationVisible" :title="t('ui.Compose 配置校验')" width="640px">
       <template v-if="validation">
         <el-alert
           :type="validation.valid ? 'success' : 'error'"
@@ -318,7 +318,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
+    <el-dialog append-to-body v-model="taskVisible" :title="t('ui.任务进度')" width="560px" @closed="onTaskClosed">
       <template v-if="currentTask">
         <div class="task-line">
           <el-tag :type="statusTag[currentTask.status] || 'info'">{{ statusLabel(currentTask.status) }}</el-tag>
@@ -336,11 +336,11 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="logsVisible" :title="t('ui.项目日志')" width="72%">
+    <el-dialog append-to-body v-model="logsVisible" :title="t('ui.项目日志')" width="72%">
       <pre class="output-box logs-box">{{ logsText || t('compose.noLogs') }}</pre>
     </el-dialog>
 
-    <el-dialog v-model="diffVisible" :title="t('ui.版本 Diff')" width="86%">
+    <el-dialog append-to-body v-model="diffVisible" :title="t('ui.版本 Diff')" width="86%">
       <YamlDiff :original="diffOriginal" :modified="diffModified" height="540px" />
       <template #footer>
         <el-button @click="diffVisible = false">{{ t('ui.关闭') }}</el-button>
@@ -348,7 +348,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="downVisible" :title="t('ui.Down')" width="460px">
+    <el-dialog append-to-body v-model="downVisible" :title="t('ui.Down')" width="460px">
       <el-alert
         type="warning"
         :closable="false"
@@ -361,7 +361,7 @@ onBeforeUnmount(clearTaskTimer)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
+    <el-dialog append-to-body v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
       <el-alert
         type="warning"
         :closable="false"

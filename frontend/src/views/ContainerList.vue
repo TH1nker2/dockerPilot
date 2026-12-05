@@ -356,8 +356,8 @@ onBeforeUnmount(closeLogs)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="createVisible" :title="t('ui.创建容器')" width="640px">
-      <el-form label-width="100px">
+    <el-dialog append-to-body v-model="createVisible" :title="t('ui.创建容器')" width="640px">
+      <el-form class="container-create-form" label-width="100px">
         <el-form-item :label="t('ui.镜像')" required>
           <el-input v-model="createForm.image" :placeholder="t('container.imagePlaceholder')" />
         </el-form-item>
@@ -414,7 +414,7 @@ onBeforeUnmount(closeLogs)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="renameVisible" :title="t('ui.重命名容器')" width="440px">
+    <el-dialog append-to-body v-model="renameVisible" :title="t('ui.重命名容器')" width="440px">
       <el-form label-width="80px">
         <el-form-item :label="t('ui.新名称')">
           <el-input v-model="renameName" />
@@ -427,6 +427,7 @@ onBeforeUnmount(closeLogs)
     </el-dialog>
 
     <el-dialog
+      append-to-body
       v-model="terminalVisible"
       :title="`${t('ui.容器终端')} - ${terminalContainerId.slice(0, 12)}`"
       width="72%"
@@ -435,7 +436,7 @@ onBeforeUnmount(closeLogs)
       <TerminalPanel v-if="terminalVisible" :container-id="terminalContainerId" />
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" :title="t('ui.容器详情')" size="45%">
+    <el-drawer append-to-body v-model="detailVisible" :title="t('ui.容器详情')" size="45%">
       <div class="drawer-actions">
         <el-button type="primary" plain @click="onRecreate">{{ t('ui.克隆 / 重建') }}</el-button>
       </div>
@@ -459,7 +460,7 @@ onBeforeUnmount(closeLogs)
       </template>
     </el-drawer>
 
-    <el-dialog v-model="logsVisible" :title="t('ui.容器日志')" width="70%" @closed="closeLogs">
+    <el-dialog append-to-body v-model="logsVisible" :title="t('ui.容器日志')" width="70%" @closed="closeLogs">
       <div class="log-toolbar">
         <el-input v-model="logsKeyword" :placeholder="t('ui.关键词过滤')" clearable style="width: 260px" />
         <el-button @click="onDownloadLogs">{{ t('ui.下载日志') }}</el-button>
@@ -483,6 +484,14 @@ onBeforeUnmount(closeLogs)
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;
+}
+.container-create-form :deep(.el-form-item__label) {
+  align-self: flex-start;
+  align-items: center;
+  min-height: var(--el-component-size);
+  height: auto;
+  line-height: 1.35;
+  text-align: right;
 }
 .logs-box {
   height: 420px;

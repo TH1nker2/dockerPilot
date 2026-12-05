@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useStatusLabel } from '../composables/useStatusLabel'
@@ -22,6 +22,8 @@ const activeTab = ref('basic')
 const { t, locale } = useI18n()
 const statusLabel = useStatusLabel()
 const info = ref<SystemInfo | null>(null)
+const compactInfo = window.matchMedia('(max-width: 600px)')
+const infoColumns = ref(compactInfo.matches ? 1 : 2)
 const backups = ref<BackupInfo[]>([])
 const health = ref<HealthCheck[]>([])
 const saving = ref(false)
@@ -115,7 +117,15 @@ function formatBytes(value: number) {
   return `${size.toFixed(1)} ${units[index]}`
 }
 
-onMounted(load)
+function syncInfoColumns(event: MediaQueryListEvent) {
+  infoColumns.value = event.matches ? 1 : 2
+}
+
+onMounted(() => {
+  compactInfo.addEventListener('change', syncInfoColumns)
+  load()
+})
+onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns))
 </script>
 
 <template>
@@ -146,7 +156,7 @@ onMounted(load)
 
     <el-tab-pane :label="t('ui.系统信息')" name="info">
       <el-card>
-        <el-descriptions v-if="info" :column="2" border>
+        <el-descriptions v-if="info" class="system-info" :column="infoColumns" :label-width="100" border>
           <el-descriptions-item :label="t('ui.版本')">{{ info.version }}</el-descriptions-item>
           <el-descriptions-item label="Java">{{ info.javaVersion }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.操作系统')">{{ info.os }}</el-descriptions-item>
@@ -212,5 +222,8 @@ onMounted(load)
 .hint {
   color: var(--dp-text-secondary);
   font-size: 12px;
+}
+.system-info :deep(.el-descriptions__content) {
+  overflow-wrap: anywhere;
 }
 </style>

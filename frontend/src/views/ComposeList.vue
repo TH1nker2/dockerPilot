@@ -252,7 +252,7 @@ onMounted(load)
       @size-change="refresh"
     />
 
-    <el-dialog v-model="createVisible" :title="t('ui.创建 Compose 项目')" width="720px">
+    <el-dialog append-to-body v-model="createVisible" :title="t('ui.创建 Compose 项目')" width="720px">
       <el-form label-width="100px">
         <el-form-item :label="t('ui.项目名称')" required>
           <el-input v-model="createForm.name" :placeholder="t('compose.namePlaceholder')" />
@@ -273,7 +273,7 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="importVisible" :title="t('ui.导入 Compose 项目')" width="720px">
+    <el-dialog append-to-body v-model="importVisible" :title="t('ui.导入 Compose 项目')" width="720px">
       <el-form label-width="100px">
         <el-form-item :label="t('ui.项目名称')" required>
           <el-input v-model="importForm.name" :placeholder="t('compose.namePlaceholder')" />
@@ -300,7 +300,7 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-dialog v-model="externalVisible" :title="t('ui.外部 Compose 项目')" width="720px">
+    <el-dialog append-to-body v-model="externalVisible" :title="t('ui.外部 Compose 项目')" width="720px">
       <el-alert
         type="info"
         :closable="false"
@@ -314,7 +314,7 @@ onMounted(load)
       <el-empty v-if="externalProjects.length === 0" :description="t('ui.暂无外部项目')" />
     </el-dialog>
 
-    <el-dialog v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
+    <el-dialog append-to-body v-model="deleteVisible" :title="t('ui.删除 Compose 项目')" width="480px">
       <el-alert
         type="warning"
         :closable="false"

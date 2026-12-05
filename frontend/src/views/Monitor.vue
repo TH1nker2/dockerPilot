@@ -190,8 +190,18 @@ onBeforeUnmount(() => {
       <el-tab-pane :label="t('ui.主机监控')" name="host">
         <div class="cards">
           <el-card><div class="card-label">{{ t('ui.CPU') }}</div><div class="card-value">{{ host?.cpuPercent ?? 'N/A' }}{{ host?.cpuPercent !== undefined ? '%' : '' }}</div></el-card>
-          <el-card><div class="card-label">{{ t('ui.内存') }}</div><div class="card-value">{{ formatBytes(host?.memUsed) }} / {{ formatBytes(host?.memTotal) }}</div></el-card>
-          <el-card><div class="card-label">{{ t('ui.磁盘') }}</div><div class="card-value">{{ formatBytes(host?.diskUsed) }} / {{ formatBytes(host?.diskTotal) }}</div></el-card>
+          <el-card>
+            <div class="card-label">{{ t('ui.内存') }}</div>
+            <div class="card-value">
+              <span>{{ formatBytes(host?.memUsed) }}</span> / <span>{{ formatBytes(host?.memTotal) }}</span>
+            </div>
+          </el-card>
+          <el-card>
+            <div class="card-label">{{ t('ui.磁盘') }}</div>
+            <div class="card-value">
+              <span>{{ formatBytes(host?.diskUsed) }}</span> / <span>{{ formatBytes(host?.diskTotal) }}</span>
+            </div>
+          </el-card>
         </div>
         <el-card class="chart-card">
           <template #header>{{ t('ui.近 24 小时主机资源') }}</template>
@@ -246,6 +256,9 @@ onBeforeUnmount(() => {
   font-size: 22px;
   font-weight: 600;
 }
+.card-value span {
+  white-space: nowrap;
+}
 .chart-card {
   margin-top: 16px;
 }
@@ -254,5 +267,11 @@ onBeforeUnmount(() => {
 }
 .container-toolbar {
   margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

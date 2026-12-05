@@ -41,6 +41,7 @@ const messages = {
     settings: '系统设置'
   },
   header: {
+    account: '账户菜单',
     changePassword: '修改密码',
     logout: '退出登录',
     themeLight: '切换为浅色主题',

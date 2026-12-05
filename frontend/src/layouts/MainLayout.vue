@@ -51,6 +51,14 @@ function openPassword() {
   passwordVisible.value = true
 }
 
+function onAccountCommand(command: 'password' | 'logout') {
+  if (command === 'password') {
+    openPassword()
+  } else {
+    onLogout()
+  }
+}
+
 function onLocaleChange(value: LocaleName) {
   localeStore.setLocale(value)
 }
@@ -191,14 +199,30 @@ async function onPasswordSubmit() {
           </span>
           <span class="header-divider" aria-hidden="true"></span>
           <el-button link class="password-action" @click="openPassword">{{ t('header.changePassword') }}</el-button>
-          <el-button link @click="onLogout">{{ t('header.logout') }}</el-button>
+          <el-button link class="logout-action" @click="onLogout">{{ t('header.logout') }}</el-button>
+          <el-dropdown class="account-menu" trigger="click" @command="onAccountCommand">
+            <el-button
+              circle
+              class="account-menu-button"
+              :aria-label="t('header.account')"
+              :title="t('header.account')"
+            >
+              <span class="account-avatar" aria-hidden="true">{{ avatarInitial }}</span>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="password">{{ t('header.changePassword') }}</el-dropdown-item>
+                <el-dropdown-item command="logout">{{ t('header.logout') }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </el-header>
       <el-main><router-view /></el-main>
     </el-container>
   </el-container>
 
-  <el-dialog v-model="passwordVisible" :title="t('header.changePassword')" width="440px">
+  <el-dialog append-to-body v-model="passwordVisible" :title="t('header.changePassword')" width="440px">
     <el-form label-width="90px">
       <el-form-item :label="t('password.oldPassword')">
         <el-input v-model="passwordForm.oldPassword" type="password" show-password />
@@ -438,6 +462,17 @@ async function onPasswordSubmit() {
   font-weight: 750;
 }
 
+.account-menu {
+  display: none;
+}
+
+.account-menu-button {
+  width: 36px;
+  padding: 0;
+  background: var(--dp-bg-elevated);
+  border: 1px solid var(--dp-border);
+}
+
 .header-divider {
   width: 1px;
   height: 24px;
@@ -454,9 +489,15 @@ async function onPasswordSubmit() {
     padding: 0 18px;
   }
 
-  .account-chip > span:last-child,
-  .password-action {
+  .account-chip,
+  .header-divider,
+  .password-action,
+  .logout-action {
     display: none;
+  }
+
+  .account-menu {
+    display: inline-flex;
   }
 }
 
@@ -492,12 +533,19 @@ async function onPasswordSubmit() {
   }
 
   .header {
+    height: auto;
     gap: 12px;
-    padding: 0 12px;
+    padding: 8px 12px;
   }
 
   .header-context {
     flex: 1;
+  }
+
+  .header-context strong {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .header-actions {
@@ -511,32 +559,9 @@ async function onPasswordSubmit() {
 }
 
 @media (max-width: 640px) {
-  .account-chip,
-  .header-divider {
-    display: none;
-  }
-}
-
-@media (max-width: 360px) {
-  .header {
-    gap: 6px;
-    padding: 0 10px;
-  }
-
-  .header-actions {
-    gap: 4px;
-  }
-
-  .header-context {
-    min-width: 64px;
-  }
-
-  .header-context strong {
-    font-size: 16px;
-  }
-
   .locale-button {
     min-width: 62px;
+    padding-inline: 8px;
   }
 
   .locale-full {
@@ -545,6 +570,21 @@ async function onPasswordSubmit() {
 
   .locale-compact {
     display: inline;
+  }
+}
+
+@media (max-width: 360px) {
+  .header {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .header-context strong {
+    font-size: 16px;
   }
 }
 </style>

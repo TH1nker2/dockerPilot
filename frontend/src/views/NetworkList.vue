@@ -131,7 +131,7 @@ onMounted(load)
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="createVisible" :title="t('ui.创建网络')" width="440px">
+    <el-dialog append-to-body v-model="createVisible" :title="t('ui.创建网络')" width="440px">
       <el-form label-width="80px">
         <el-form-item :label="t('ui.名称')"><el-input v-model="createForm.name" /></el-form-item>
         <el-form-item :label="t('ui.驱动')">
@@ -148,7 +148,7 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" :title="t('ui.网络详情')" size="45%">
+    <el-drawer append-to-body v-model="detailVisible" :title="t('ui.网络详情')" size="45%">
       <template v-if="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item :label="t('ui.名称')">{{ detail.name }}</el-descriptions-item>
@@ -167,7 +167,7 @@ onMounted(load)
       </template>
     </el-drawer>
 
-    <el-dialog v-model="connectVisible" :title="t('ui.连接容器到网络')" width="460px">
+    <el-dialog append-to-body v-model="connectVisible" :title="t('ui.连接容器到网络')" width="460px">
       <el-select v-model="targetContainer" filterable :placeholder="t('ui.选择容器')" style="width: 100%">
         <el-option v-for="c in containers" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>

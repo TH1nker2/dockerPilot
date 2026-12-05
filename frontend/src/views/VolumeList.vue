@@ -103,7 +103,7 @@ onMounted(load)
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="createVisible" :title="t('ui.创建数据卷')" width="440px">
+    <el-dialog append-to-body v-model="createVisible" :title="t('ui.创建数据卷')" width="440px">
       <el-form label-width="80px">
         <el-form-item :label="t('ui.名称')"><el-input v-model="createForm.name" /></el-form-item>
         <el-form-item :label="t('ui.驱动')"><el-input v-model="createForm.driver" placeholder="local" /></el-form-item>
@@ -114,7 +114,7 @@ onMounted(load)
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detailVisible" :title="t('ui.数据卷详情')" size="45%">
+    <el-drawer append-to-body v-model="detailVisible" :title="t('ui.数据卷详情')" size="45%">
       <template v-if="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item :label="t('ui.名称')">{{ detail.name }}</el-descriptions-item>
