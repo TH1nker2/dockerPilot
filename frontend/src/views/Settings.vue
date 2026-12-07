@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -164,7 +165,7 @@ onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns)
           <el-descriptions-item :label="t('ui.架构')">{{ info.arch }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.数据目录')">{{ info.dataDir }}</el-descriptions-item>
           <el-descriptions-item label="Docker Host">{{ info.dockerHost }}</el-descriptions-item>
-          <el-descriptions-item :label="t('ui.服务器时间')">{{ info.serverTime }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.服务器时间')">{{ formatDateTime(info.serverTime) }}</el-descriptions-item>
         </el-descriptions>
       </el-card>
     </el-tab-pane>
@@ -204,7 +205,9 @@ onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns)
           <el-table-column :label="t('ui.大小')" width="120">
             <template #default="{ row }">{{ formatBytes(row.size) }}</template>
           </el-table-column>
-          <el-table-column prop="createdAt" :label="t('ui.创建时间')" min-width="220" />
+          <el-table-column prop="createdAt" :label="t('ui.创建时间')" min-width="220">
+            <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+          </el-table-column>
           <el-table-column :label="t('ui.操作')" width="100">
             <template #default="{ row }">
               <el-button link type="primary" @click="onDownload(row)">{{ t('ui.下载') }}</el-button>

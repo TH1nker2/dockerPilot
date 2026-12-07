@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
@@ -66,8 +67,8 @@ function initHostChart() {
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
     legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryPercentLegend')] },
-    grid: { left: 45, right: 20, top: 40, bottom: 30 },
-    xAxis: { type: 'category', data: hostHistory.value.map((item) => item.sampledAt.slice(11, 19)) },
+    grid: { left: 45, right: 20, top: 40, bottom: 30, containLabel: true },
+    xAxis: { type: 'category', data: hostHistory.value.map((item) => formatDateTime(item.sampledAt)) },
     yAxis: { type: 'value', max: 100 },
     series: [
       {
@@ -98,8 +99,8 @@ function initContainerChart() {
     backgroundColor: 'transparent',
     tooltip: { trigger: 'axis' },
     legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryMbLegend')] },
-    grid: { left: 45, right: 20, top: 40, bottom: 30 },
-    xAxis: { type: 'category', data: containerHistory.value.map((item) => item.sampledAt.slice(11, 19)) },
+    grid: { left: 45, right: 20, top: 40, bottom: 30, containLabel: true },
+    xAxis: { type: 'category', data: containerHistory.value.map((item) => formatDateTime(item.sampledAt)) },
     yAxis: { type: 'value' },
     series: [
       {

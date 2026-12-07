@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -291,10 +292,6 @@ function formatBytes(value: number) {
   return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
-function formatCreated(ts: number) {
-  return ts ? new Date(ts * 1000).toLocaleString() : '-'
-}
-
 onMounted(load)
 onBeforeUnmount(clearTaskTimer)
 </script>
@@ -343,7 +340,7 @@ onBeforeUnmount(clearTaskTimer)
         <template #default="{ row }">{{ formatBytes(row.size) }}</template>
       </el-table-column>
       <el-table-column :label="t('ui.创建时间')" width="170">
-        <template #default="{ row }">{{ formatCreated(row.created) }}</template>
+        <template #default="{ row }">{{ formatDateTime(row.created) }}</template>
       </el-table-column>
       <el-table-column prop="containers" :label="t('ui.容器数')" width="90" />
       <el-table-column :label="t('ui.操作')" width="300" fixed="right">
@@ -446,7 +443,7 @@ onBeforeUnmount(clearTaskTimer)
           <el-descriptions-item :label="t('ui.标签')">{{ detail.repoTags?.join(' | ') || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.摘要')">{{ detail.repoDigests?.join(' | ') || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.大小')">{{ formatBytes(detail.size) }}</el-descriptions-item>
-          <el-descriptions-item :label="t('ui.创建时间')">{{ detail.created || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('ui.创建时间')">{{ formatDateTime(detail.created) }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.操作系统')">{{ detail.os || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.作者')">{{ detail.author || '-' }}</el-descriptions-item>
           <el-descriptions-item :label="t('ui.启动命令')">{{ detail.cmd?.join(' ') || '-' }}</el-descriptions-item>
