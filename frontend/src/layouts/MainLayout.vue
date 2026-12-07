@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -21,25 +21,59 @@ const passwordSaving = ref(false)
 const navOpen = ref(false)
 const passwordForm = ref({ oldPassword: '', newPassword: '', confirmPassword: '' })
 const avatarInitial = computed(() => auth.username.slice(0, 1).toUpperCase())
-const currentPage = computed(() => {
-  const path = route.path
-  if (path.startsWith('/compose/')) {
-    return t('menu.compose')
+const navigation = [
+  { label: 'shell.groupOperate', pages: ['dashboard'] },
+  { label: 'shell.groupBuild', pages: ['containers', 'images', 'compose', 'networks', 'volumes'] },
+  { label: 'shell.groupObserve', pages: ['monitor', 'tasks'] },
+  { label: 'shell.groupGovern', pages: ['logs', 'settings'] }
+]
+const currentSection = computed(() => route.path.split('/')[1] || 'dashboard')
+function pageLabel(page: string) {
+  return t(`menu.${page}`)
+}
+const navigationPanel = ref<HTMLElement>()
+const menuButton = ref<HTMLButtonElement>()
+const pageHeading = ref<HTMLHeadingElement>()
+const compactWidth = window.matchMedia('(max-width: 820px)')
+
+async function openNavigation() {
+  navOpen.value = true
+  await nextTick()
+  navigationPanel.value?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+}
+
+async function closeNavigation(focusPage = false) {
+  navOpen.value = false
+  await nextTick()
+  if (focusPage) pageHeading.value?.focus()
+  else menuButton.value?.focus()
+}
+
+function onNavigationKey(event: KeyboardEvent) {
+  if (!navOpen.value) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeNavigation()
+  } else if (event.key === 'Tab') {
+    const links = navigationPanel.value?.querySelectorAll<HTMLElement>('button, a[href]')
+    if (!links?.length) return
+    const first = links[0]
+    const last = links[links.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
   }
-  const routes: Record<string, string> = {
-    '/dashboard': 'menu.dashboard',
-    '/containers': 'menu.containers',
-    '/images': 'menu.images',
-    '/compose': 'menu.compose',
-    '/networks': 'menu.networks',
-    '/volumes': 'menu.volumes',
-    '/monitor': 'menu.monitor',
-    '/tasks': 'menu.tasks',
-    '/logs': 'menu.logs',
-    '/settings': 'menu.settings'
-  }
-  return t(routes[path] || 'menu.dashboard')
-})
+}
+
+function onViewportChange() {
+  if (!compactWidth.matches) navOpen.value = false
+}
+onMounted(() => compactWidth.addEventListener('change', onViewportChange))
+onBeforeUnmount(() => compactWidth.removeEventListener('change', onViewportChange))
 
 function onLogout() {
   auth.logout()
@@ -66,7 +100,7 @@ function onLocaleChange(value: LocaleName) {
 watch(
   () => route.path,
   () => {
-    navOpen.value = false
+    if (navOpen.value) closeNavigation(true)
   }
 )
 
@@ -94,65 +128,55 @@ async function onPasswordSubmit() {
 
 <template>
   <el-container class="layout" :class="{ 'nav-open': navOpen }">
-    <el-aside id="primary-sidebar" width="228px" class="aside">
+    <aside id="primary-sidebar" ref="navigationPanel" class="aside"
+      :role="navOpen ? 'dialog' : undefined" :aria-modal="navOpen || undefined"
+      :aria-label="t('shell.primaryNavigation')" @keydown="onNavigationKey">
       <div class="brand">
         <span class="brand-mark"><PilotMark :size="30" /></span>
         <span class="brand-copy">
           <strong>DockerPilot</strong>
         </span>
+        <button v-if="navOpen" type="button" class="nav-close" :aria-label="t('shell.closeNavigation')"
+          @click="closeNavigation()">×</button>
       </div>
 
-      <el-menu
-        :default-active="$route.path"
-        router
-        class="side-menu"
-        :aria-label="t('shell.primaryNavigation')"
-        @select="navOpen = false"
-      >
-        <div class="nav-label">{{ t('shell.groupOperate') }}</div>
-        <el-menu-item index="/dashboard">{{ t('menu.dashboard') }}</el-menu-item>
-
-        <div class="nav-label">{{ t('shell.groupBuild') }}</div>
-        <el-menu-item index="/containers">{{ t('menu.containers') }}</el-menu-item>
-        <el-menu-item index="/images">{{ t('menu.images') }}</el-menu-item>
-        <el-menu-item index="/compose">{{ t('menu.compose') }}</el-menu-item>
-        <el-menu-item index="/networks">{{ t('menu.networks') }}</el-menu-item>
-        <el-menu-item index="/volumes">{{ t('menu.volumes') }}</el-menu-item>
-
-        <div class="nav-label">{{ t('shell.groupObserve') }}</div>
-        <el-menu-item index="/monitor">{{ t('menu.monitor') }}</el-menu-item>
-        <el-menu-item index="/tasks">{{ t('menu.tasks') }}</el-menu-item>
-
-        <div class="nav-label">{{ t('shell.groupGovern') }}</div>
-        <el-menu-item index="/logs">{{ t('menu.logs') }}</el-menu-item>
-        <el-menu-item index="/settings">{{ t('menu.settings') }}</el-menu-item>
-      </el-menu>
-
-    </el-aside>
+      <nav class="side-menu" :aria-label="t('shell.primaryNavigation')">
+        <div v-for="group in navigation" :key="group.label" class="nav-group">
+          <div class="nav-label">{{ t(group.label) }}</div>
+          <router-link v-for="page in group.pages" :key="page" :to="'/' + page"
+            :aria-current="currentSection === page ? 'page' : undefined"
+            @click="navOpen && closeNavigation(true)">
+            {{ pageLabel(page) }}
+          </router-link>
+        </div>
+      </nav>
+    </aside>
     <button
       v-if="navOpen"
       type="button"
       class="nav-scrim"
       :aria-label="t('shell.closeNavigation')"
-      @click="navOpen = false"
+      tabindex="-1"
+      @click="closeNavigation()"
     ></button>
 
-    <el-container class="workspace">
+    <el-container class="workspace" :inert="navOpen || undefined">
       <el-header class="header">
         <button
           type="button"
           class="nav-toggle"
+          ref="menuButton"
           aria-controls="primary-sidebar"
           :aria-expanded="navOpen"
           :aria-label="t('shell.openNavigation')"
-          @click="navOpen = !navOpen"
+          @click="openNavigation"
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
         <div class="header-context">
-          <strong>{{ currentPage }}</strong>
+          <h1 ref="pageHeading" tabindex="-1">{{ pageLabel(currentSection) }}</h1>
         </div>
 
         <div class="header-actions">
@@ -250,17 +274,20 @@ async function onPasswordSubmit() {
 .aside {
   position: relative;
   display: flex;
+  width: 228px;
+  flex: none;
   flex-direction: column;
   border-right: 1px solid var(--dp-border);
-  background: linear-gradient(180deg, var(--dp-bg-elevated), var(--dp-bg-surface));
+  background: var(--dp-bg-elevated);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 76px;
-  padding: 16px 18px;
+  height: 64px;
+  flex: none;
+  padding: 0 18px;
   border-bottom: 1px solid var(--dp-border);
 }
 
@@ -269,11 +296,9 @@ async function onPasswordSubmit() {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid var(--dp-border);
-  border-radius: 12px;
-  background: var(--dp-bg-surface);
-  color: var(--dp-accent);
-  box-shadow: inset 0 0 0 4px var(--dp-bg-elevated);
+  border-radius: 10px;
+  background: var(--dp-accent);
+  color: var(--dp-on-accent);
 }
 
 .brand-copy {
@@ -291,63 +316,37 @@ async function onPasswordSubmit() {
 
 .side-menu {
   flex: 1;
-  padding: 12px 10px 18px;
-  overflow: auto;
-  border-right: 0;
-  background: transparent;
-  --el-menu-bg-color: transparent;
-  --el-menu-text-color: var(--dp-text-secondary);
-  --el-menu-active-color: var(--dp-accent);
-  --el-menu-hover-bg-color: var(--dp-bg-subtle);
-  --el-menu-item-height: 38px;
+  padding: 20px 12px;
+  overflow-y: auto;
 }
+
+.nav-group + .nav-group { margin-top: 22px; }
 
 .nav-label {
-  padding: 15px 10px 6px;
+  padding: 0 12px 5px;
   color: var(--dp-text-muted);
-  font-family: var(--dp-font-data);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.side-menu :deep(.el-menu-item) {
-  position: relative;
-  height: 38px;
-  margin: 2px 0;
-  padding: 0 12px !important;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 560;
-  line-height: 38px;
+.side-menu a {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 7px;
+  color: var(--dp-text-primary);
+  font-size: 14px;
+  text-decoration: none;
 }
 
-.side-menu :deep(.el-menu-item::before) {
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 2px;
-  border-radius: 99px;
-  background: var(--dp-accent);
-  content: '';
-  opacity: 0;
-  transform: scaleY(0.5);
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
-}
+.side-menu a:hover { background: var(--dp-bg-subtle); }
 
-.side-menu :deep(.el-menu-item.is-active) {
+.side-menu a[aria-current='page'] {
   background: var(--dp-accent-soft);
   color: var(--dp-accent);
-  font-weight: 680;
-}
-
-.side-menu :deep(.el-menu-item.is-active::before) {
-  opacity: 1;
-  transform: scaleY(1);
+  font-weight: 700;
+  box-shadow: inset 3px 0 var(--dp-accent);
 }
 
 .workspace {
@@ -388,10 +387,11 @@ async function onPasswordSubmit() {
   flex-direction: column;
 }
 
-.header-context strong {
+.header-context h1 {
+  margin: 0;
   overflow: hidden;
   color: var(--dp-text-primary);
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 680;
   letter-spacing: -0.015em;
   text-overflow: ellipsis;
@@ -402,6 +402,18 @@ async function onPasswordSubmit() {
   display: flex;
   align-items: center;
   gap: 9px;
+}
+
+.nav-close {
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dp-text-secondary);
+  font-size: 24px;
+  cursor: pointer;
 }
 
 .nav-scrim {
@@ -457,7 +469,7 @@ async function onPasswordSubmit() {
   place-items: center;
   border-radius: 50%;
   background: var(--dp-accent);
-  color: #f8fcfc;
+  color: var(--dp-on-accent);
   font-size: 11px;
   font-weight: 750;
 }
@@ -507,22 +519,20 @@ async function onPasswordSubmit() {
     z-index: 40;
     inset: 0 auto 0 0;
     width: min(264px, 86vw) !important;
-    visibility: hidden;
+    display: none;
     box-shadow: var(--dp-shadow-float);
-    transform: translateX(-24px);
-    transition:
-      transform 180ms ease,
-      visibility 180ms ease;
   }
 
   .nav-open .aside {
-    visibility: visible;
-    transform: translateX(0);
+    display: flex;
   }
 
   .nav-scrim {
     display: block;
   }
+
+  .side-menu a, .nav-toggle, .header-actions .el-button { min-height: 44px; }
+  .nav-toggle, .header-actions .is-circle { width: 44px; }
 
   .nav-toggle {
     display: grid;
@@ -542,7 +552,7 @@ async function onPasswordSubmit() {
     flex: 1;
   }
 
-  .header-context strong {
+  .header-context h1 {
     line-height: 1.25;
     overflow-wrap: anywhere;
     white-space: normal;
@@ -583,7 +593,7 @@ async function onPasswordSubmit() {
     gap: 4px;
   }
 
-  .header-context strong {
+  .header-context h1 {
     font-size: 16px;
   }
 }

@@ -199,7 +199,7 @@ onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns)
           </el-upload>
           <span class="hint">{{ t('settings.restartHint') }}</span>
         </div>
-        <el-table :data="backups" border size="small">
+        <el-table :data="backups" border size="small" :empty-text="t('ui.暂无备份')">
           <el-table-column prop="name" :label="t('ui.备份文件')" min-width="260" />
           <el-table-column :label="t('ui.大小')" width="120">
             <template #default="{ row }">{{ formatBytes(row.size) }}</template>
@@ -211,7 +211,6 @@ onBeforeUnmount(() => compactInfo.removeEventListener('change', syncInfoColumns)
             </template>
           </el-table-column>
         </el-table>
-        <el-empty v-if="backups.length === 0" :description="t('ui.暂无备份')" />
       </el-card>
     </el-tab-pane>
   </el-tabs>

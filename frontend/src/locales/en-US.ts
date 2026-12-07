@@ -69,8 +69,8 @@ export default {
     required: 'Please enter username and password'
   },
   dashboard: {
-    title: 'Overview',
-    hostStatus: 'Status',
+    title: 'Resource overview',
+    hostStatus: 'Docker Engine',
     awaitingSample: 'Waiting for data'
   },
   password: {
