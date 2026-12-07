@@ -178,10 +178,10 @@ dl, dd { margin: 0; }
 .overview {
   margin-bottom: 16px;
   padding: 22px 24px;
-  border: 1px solid #294952;
+  border: 1px solid var(--dp-border);
   border-radius: 12px;
-  background: #17363f;
-  color: #f4fafb;
+  background: var(--dp-bg-subtle);
+  color: var(--dp-text-primary);
 }
 .overview-heading, .metric-label, .engine-status {
   display: flex;
@@ -191,8 +191,8 @@ dl, dd { margin: 0; }
 .overview-heading { flex-wrap: wrap; }
 .overview-heading h2 { font-size: 19px; }
 .engine-status { gap: 8px; font-size: 13px; }
-.beacon { width: 9px; height: 9px; border: 2px solid #ffab9f; border-radius: 50%; }
-.connected .beacon { border-color: #85dfb2; background: #85dfb2; }
+.beacon { width: 9px; height: 9px; border: 2px solid var(--dp-signal-danger); border-radius: 50%; }
+.connected .beacon { border-color: var(--dp-signal-live); background: var(--dp-signal-live); }
 
 .stat-grid {
   display: grid;
@@ -200,9 +200,9 @@ dl, dd { margin: 0; }
   gap: 18px;
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid #456069;
+  border-top: 1px solid var(--dp-border);
 }
-.stat-grid dt { color: #c1d5db; font-size: 13px; }
+.stat-grid dt { color: var(--dp-text-secondary); font-size: 13px; }
 .stat-grid dd {
   margin-top: 4px;
   font-size: clamp(26px, 2.4vw, 36px);

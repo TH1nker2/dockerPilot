@@ -15,8 +15,8 @@ familiar management tools, while status, freshness and intervention points
 form the visual hierarchy.
 
 The PilotMark identifies DockerPilot at sign-in and in the navigation. A single
-dark summary panel groups resource totals and the Docker Engine connection
-status. The surrounding workspace uses neutral surfaces and horizontal rules.
+summary panel groups resource totals and the Docker Engine connection status.
+The panel uses the active theme's background, text, and status colors.
 
 ## 2. Design principles
 
