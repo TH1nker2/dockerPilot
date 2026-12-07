@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -294,7 +295,7 @@ onBeforeUnmount(clearTaskTimer)
               <span class="version-no">v{{ version.versionNo }}</span>
               <span class="version-note">{{ version.changeNote || '-' }}</span>
             </div>
-            <div class="version-time">{{ version.createdAt }}</div>
+            <div class="version-time">{{ formatDateTime(version.createdAt) }}</div>
             <div class="version-actions">
               <el-button link type="primary" size="small" @click="openDiff(version.versionNo)">{{ t('ui.查看 Diff') }}</el-button>
               <el-button link type="warning" size="small" @click="onRestore(version.versionNo)">{{ t('ui.恢复') }}</el-button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { listAuditLogs, type AuditLog } from '../api/audit'
@@ -92,7 +93,9 @@ onMounted(load)
     </div>
 
     <el-table v-loading="loading" :data="items" border stripe>
-        <el-table-column prop="createdAt" :label="t('ui.时间')" width="210" show-overflow-tooltip />
+        <el-table-column prop="createdAt" :label="t('ui.时间')" width="210" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+        </el-table-column>
         <el-table-column prop="module" :label="t('ui.模块')" width="110" />
         <el-table-column prop="operation" :label="t('ui.操作')" width="130" />
         <el-table-column prop="target" :label="t('ui.对象')" min-width="220" show-overflow-tooltip />

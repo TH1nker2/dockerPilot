@@ -1,11 +1,11 @@
-# DockerPilot 离线部署说明（v0.1.0）
+# DockerPilot 离线部署说明（v0.2.0）
 
 ## 构建与打包（联网环境执行一次）
 
 ```bash
 cd docker-pilot
-docker build -f deploy/Dockerfile -t docker-pilot:0.1.0 .
-docker save docker-pilot:0.1.0 -o deploy/docker-pilot.tar
+docker build -f deploy/Dockerfile -t docker-pilot:0.2.0 .
+docker save docker-pilot:0.2.0 -o deploy/docker-pilot.tar
 ```
 
 构建产物：
@@ -61,7 +61,7 @@ deploy/
 
 ## GitHub Release 离线包
 
-推送形如 `v0.1.0` 的语义化版本 tag 后，GitHub Actions 会为 Linux
+推送形如 `v0.2.0` 的语义化版本 tag 后，GitHub Actions 会为 Linux
 `amd64` 和 `arm64` 分别生成 ZIP 与 7z 离线包。
 
 每个架构包包含：

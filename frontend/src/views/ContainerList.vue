@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -292,10 +293,6 @@ function closeLogs() {
   logsVisible.value = false
 }
 
-function formatCreated(ts: number) {
-  return new Date(ts * 1000).toLocaleString()
-}
-
 onMounted(load)
 onBeforeUnmount(closeLogs)
 </script>
@@ -331,7 +328,7 @@ onBeforeUnmount(closeLogs)
       <el-table-column prop="ports" :label="t('ui.端口')" min-width="160" show-overflow-tooltip />
       <el-table-column prop="composeProject" :label="t('ui.Compose 项目')" width="140" show-overflow-tooltip />
       <el-table-column :label="t('ui.创建时间')" width="170">
-        <template #default="{ row }">{{ formatCreated(row.created) }}</template>
+        <template #default="{ row }">{{ formatDateTime(row.created) }}</template>
       </el-table-column>
       <el-table-column :label="t('ui.操作')" width="390" fixed="right">
         <template #default="{ row }">

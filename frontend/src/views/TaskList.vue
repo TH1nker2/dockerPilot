@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -112,7 +113,9 @@ onBeforeUnmount(stopTimer)
           />
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" :label="t('ui.创建时间')" width="210" show-overflow-tooltip />
+      <el-table-column prop="createdAt" :label="t('ui.创建时间')" width="210" show-overflow-tooltip>
+        <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+      </el-table-column>
       <el-table-column prop="output" :label="t('ui.输出')" min-width="180" show-overflow-tooltip />
       <el-table-column :label="t('ui.操作')" width="120" fixed="right">
         <template #default="{ row }">

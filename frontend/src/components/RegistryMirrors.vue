@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -122,7 +123,7 @@ onMounted(refresh)
       </template>
       <p v-if="current?.endpoint" class="target"><strong v-if="target">{{ target }}</strong> <code>{{ current.endpoint }}</code></p>
       <p v-if="checkedAt" class="hint">
-        {{ t('mirrors.checkedAt', { time: new Date(checkedAt).toLocaleString() }) }}
+        {{ t('mirrors.checkedAt', { time: formatDateTime(checkedAt) }) }}
       </p>
       <p v-if="readFailed || current?.status === 'UNREACHABLE'" role="status">{{ t('mirrors.unreachable') }}</p>
       <p v-else-if="current?.status === 'UNSUPPORTED'" role="status">{{ t('mirrors.unsupported') }}</p>

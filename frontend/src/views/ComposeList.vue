@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -236,7 +237,9 @@ onMounted(load)
         </template>
       </el-table-column>
       <el-table-column prop="lastDeployedAt" :label="t('ui.最后部署')" width="210" show-overflow-tooltip />
-      <el-table-column prop="updatedAt" :label="t('ui.更新时间')" width="210" show-overflow-tooltip />
+      <el-table-column prop="updatedAt" :label="t('ui.更新时间')" width="210" show-overflow-tooltip>
+        <template #default="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
+      </el-table-column>
       <el-table-column :label="t('ui.操作')" width="160" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="goDetail(row)">{{ t('ui.打开') }}</el-button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from '../utils/dateTime'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -46,7 +47,7 @@ async function load() {
   }
   try {
     summary.value = await getDashboardSummary()
-    lastUpdated.value = new Date().toLocaleTimeString()
+    lastUpdated.value = formatDateTime(new Date())
     syncError.value = ''
   } catch (error: any) {
     syncError.value = error?.response?.data?.message || error?.message || t('ui.连接异常')
