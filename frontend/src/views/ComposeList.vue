@@ -202,23 +202,27 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <div class="toolbar">
-      <el-input
-        v-model="search"
-        :placeholder="t('ui.按项目名 / 描述搜索')"
-        clearable
-        style="width: 260px"
-        @keyup.enter="refresh"
-      />
-      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
-      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
-      <el-button type="primary" plain @click="openCreate">{{ t('ui.创建项目') }}</el-button>
-      <el-button type="primary" plain @click="openImport">{{ t('ui.导入项目') }}</el-button>
-      <el-button type="primary" plain @click="openExternal">{{ t('ui.外部项目') }}</el-button>
+  <div class="resource-list">
+    <div class="resource-toolbar">
+      <div class="resource-filters">
+        <el-input
+          v-model="search"
+          :placeholder="t('ui.按项目名 / 描述搜索')"
+          clearable
+          style="width: 260px"
+          @keyup.enter="refresh"
+        />
+        <el-button @click="refresh">{{ t('ui.查询') }}</el-button>
+        <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      </div>
+      <div class="resource-actions">
+        <el-button type="primary" @click="openCreate">{{ t('ui.创建项目') }}</el-button>
+        <el-button @click="openImport">{{ t('ui.导入项目') }}</el-button>
+        <el-button @click="openExternal">{{ t('ui.外部项目') }}</el-button>
+      </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" border stripe>
+    <el-table v-loading="loading" :data="items">
       <el-table-column :label="t('ui.项目名称')" min-width="180">
         <template #default="{ row }">
           <el-link type="primary" @click="goDetail(row)">{{ row.projectName }}</el-link>
@@ -331,12 +335,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 16px;
-}
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;

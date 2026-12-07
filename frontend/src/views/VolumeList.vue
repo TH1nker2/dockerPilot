@@ -84,14 +84,18 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <div class="toolbar">
-      <el-input v-model="search" :placeholder="t('ui.按数据卷名称搜索')" clearable style="width: 260px" @keyup.enter="load" />
-      <el-button type="primary" @click="load">{{ t('ui.查询') }}</el-button>
-      <el-button type="primary" plain @click="createVisible = true">{{ t('ui.创建数据卷') }}</el-button>
+  <div class="resource-list">
+    <div class="resource-toolbar">
+      <div class="resource-filters">
+        <el-input v-model="search" :placeholder="t('ui.按数据卷名称搜索')" clearable style="width: 260px" @keyup.enter="load" />
+        <el-button @click="load">{{ t('ui.查询') }}</el-button>
+      </div>
+      <div class="resource-actions">
+        <el-button type="primary" @click="createVisible = true">{{ t('ui.创建数据卷') }}</el-button>
+      </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" border stripe>
+    <el-table v-loading="loading" :data="items">
       <el-table-column prop="name" :label="t('ui.名称')" min-width="220" />
       <el-table-column prop="driver" :label="t('ui.驱动')" width="120" />
       <el-table-column prop="mountpoint" :label="t('ui.挂载点')" min-width="320" show-overflow-tooltip />
@@ -129,11 +133,3 @@ onMounted(load)
     </el-drawer>
   </div>
 </template>
-
-<style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-</style>

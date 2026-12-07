@@ -14,10 +14,9 @@ content. Containers, images, Compose projects, networks and volumes remain
 familiar management tools, while status, freshness and intervention points
 form the visual hierarchy.
 
-The signature element is the **PilotMark**: a restrained heading indicator
-used once in the primary brand position. The low-contrast chart grid and
-short signal line reinforce navigation and runtime state without turning the
-workspace into an instrument-panel costume.
+The PilotMark identifies DockerPilot at sign-in and in the navigation. A single
+dark summary panel groups resource totals and the Docker Engine connection
+status. The surrounding workspace uses neutral surfaces and horizontal rules.
 
 ## 2. Design principles
 
@@ -48,33 +47,18 @@ global toasts. Motion is reserved for first appearance and navigation.
 
 ## 3. Color
 
-### Light appearance
+| Role | Light | Dark |
+| --- | --- | --- |
+| Canvas | `#F4F6F8` | `#101820` |
+| Surface | `#FFFFFF` | `#18232E` |
+| Primary text | `#182633` | `#EDF3F7` |
+| Secondary text | `#475B6B` | `#C0CDD6` |
+| Muted text | `#566B79` | `#A0B2C0` |
+| Primary action fill | `#096A72` | `#70D4D3` |
+| Primary action label | `#FFFFFF` | `#10252B` |
 
-| Role | Token | Value | Contrast against surface |
-| --- | --- | --- | --- |
-| Page | `--dp-bg-page` | `#EEF3F4` | — |
-| Surface | `--dp-bg-surface` | `#FFFFFF` | — |
-| Primary text | `--dp-text-primary` | `#10252D` | 15.85:1 |
-| Secondary text | `--dp-text-secondary` | `#50666D` | 6.07:1 |
-| Muted text | `--dp-text-muted` | `#5F7379` | 4.98:1 |
-| Accent | `--dp-accent` | `#0B6F82` | 5.82:1 |
-| Live | `--dp-signal-live` | `#0B7A55` | signal only |
-| Warning | `--dp-signal-warning` | `#A35E00` | signal only |
-| Danger | `--dp-signal-danger` | `#B42318` | signal only |
-
-### Dark appearance
-
-| Role | Token | Value | Contrast against surface |
-| --- | --- | --- | --- |
-| Page | `--dp-bg-page` | `#08141A` | — |
-| Surface | `--dp-bg-surface` | `#0F2027` | — |
-| Primary text | `--dp-text-primary` | `#EEF7F8` | 15.36:1 |
-| Secondary text | `--dp-text-secondary` | `#B6C9CD` | 9.73:1 |
-| Muted text | `--dp-text-muted` | `#8AA4AA` | 6.35:1 |
-| Accent | `--dp-accent` | `#59C8D8` | 8.50:1 |
-| Live | `--dp-signal-live` | `#66D7A4` | signal only |
-| Warning | `--dp-signal-warning` | `#F3B45D` | signal only |
-| Danger | `--dp-signal-danger` | `#FF8F84` | signal only |
+The filled primary button provides 6.33∶1 label contrast in light mode and
+9.12∶1 in dark mode.
 
 All semantic colors are CSS custom properties. The browser `theme-color`
 metadata is synchronized before the first Vue render to prevent a white
@@ -91,18 +75,18 @@ flash when dark mode is restored.
 
 System UI is used for controls because it preserves platform familiarity and
 small-size legibility. Monospace is deliberately limited to machine-readable
-values such as counts, engine versions, refresh times and grouping labels.
+values such as counts, engine versions, refresh times and timestamps.
 
 ### Scale
 
 | Use | Desktop size | Notes |
 | --- | --- | --- |
-| Page title | 26–36 px, responsive | Dashboard operating picture |
-| Section title | 18 px | Topbar context and card emphasis |
+| Page title | 22 px | Current destination |
+| Section title | 16–19 px | Summary and card headings |
 | Body | 13–14 px | Default reading size |
 | Control label | 12–13 px | Never below 12 px |
-| Metadata | 10–11 px | Minimum; monospace where appropriate |
-| Hero statement | 30–49 px | Login story only |
+| Navigation groups and table headers | 12 px | Sentence case |
+| Resource counts | 26–36 px | Tabular figures |
 
 Weights stay between 560 and 720. Thin weights are not used for small text.
 
@@ -124,8 +108,7 @@ Weights stay between 560 and 720. Thin weights are not used for small text.
 - Sidebar: 228 px, grouped as Overview / Resources / Observe / Govern.
 - Header: 64 px, context on the leading edge, utilities on the trailing edge.
 - Main padding: 24 px.
-- Dashboard signal grid: six columns above 1180 px, three columns at medium
-  widths and two columns on compact screens.
+- Dashboard totals use six columns above 1000 px and three columns below.
 
 ### Compact width
 
@@ -139,18 +122,18 @@ uses one label-value pair per row and host monitoring cards stack vertically.
 
 ### Login
 
-The login page uses a two-column split: a brief product statement on the
-leading side and a focused credential panel on the trailing side. Below 860 px
-the statement becomes a compact banner above the form.
+The same single-column sign-in panel serves all window sizes. Its maximum
+width is 420 px. Both labelled fields and the submit button are 44 px high.
 
 ## 6. Components
 
-- **Cards:** 16 px radius, one-pixel semantic border, no decorative shadow in
-  the resting state.
-- **Signal cards:** one 3 px state rail, a plain-language label and a
-  monospaced count. Only running, stopped and accent tones are used.
-- **Tables:** uppercase data headings, 46 px rows, subtle hover color and
-  preserved horizontal alignment. Destructive operations use the danger role.
+- **Cards:** 12 px radius and a single border on a solid surface.
+- **Summary:** six tabular resource counts share one panel. Engine connectivity
+  has both a text label and a status indicator.
+- **Resource toolbars:** filters and query controls form one group. Creation or
+  pull is the filled primary action in the adjacent operation group.
+- **Tables:** 12 px sentence-case headings, 42 px rows and horizontal dividers.
+  Destructive actions retain their danger color.
 - **Inputs:** 36–46 px height, visible border, accent focus ring and persistent
   keyboard focus outline.
 - **Dialogs and drawers:** Attach overlays to the document body so they cover
@@ -164,8 +147,7 @@ the statement becomes a compact banner above the form.
 There is one orchestrated motion language:
 
 - Page content enters with a 5 px upward move and fade over 260 ms.
-- The login composition enters with an 8 px move and fade over 360 ms.
-- Sidebar state changes use a 180 ms transform and visibility transition.
+- Compact navigation opens immediately and moves keyboard focus to the current section.
 - Hover and focus transitions are limited to 160–180 ms.
 
 Polling, table interactions and frequent controls do not animate. When the

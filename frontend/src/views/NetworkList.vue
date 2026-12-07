@@ -108,14 +108,18 @@ onMounted(load)
 </script>
 
 <template>
-  <div>
-    <div class="toolbar">
-      <el-input v-model="search" :placeholder="t('ui.按网络名称 / ID 搜索')" clearable style="width: 260px" @keyup.enter="load" />
-      <el-button type="primary" @click="load">{{ t('ui.查询') }}</el-button>
-      <el-button type="primary" plain @click="createVisible = true">{{ t('ui.创建网络') }}</el-button>
+  <div class="resource-list">
+    <div class="resource-toolbar">
+      <div class="resource-filters">
+        <el-input v-model="search" :placeholder="t('ui.按网络名称 / ID 搜索')" clearable style="width: 260px" @keyup.enter="load" />
+        <el-button @click="load">{{ t('ui.查询') }}</el-button>
+      </div>
+      <div class="resource-actions">
+        <el-button type="primary" @click="createVisible = true">{{ t('ui.创建网络') }}</el-button>
+      </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" border stripe>
+    <el-table v-loading="loading" :data="items">
       <el-table-column prop="name" :label="t('ui.网络名称')" min-width="180" />
       <el-table-column prop="driver" :label="t('ui.驱动')" width="100" />
       <el-table-column prop="scope" label="Scope" width="100" />
@@ -180,11 +184,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
 .container-row {
   display: flex;
   justify-content: space-between;

@@ -300,31 +300,35 @@ onBeforeUnmount(clearTaskTimer)
 </script>
 
 <template>
-  <div>
-    <div class="toolbar">
-      <el-input
-        v-model="search"
-        :placeholder="t('ui.按镜像 ID / 标签搜索')"
-        clearable
-        style="width: 260px"
-        @keyup.enter="refresh"
-      />
-      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
-      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
-      <el-button type="primary" plain @click="pullVisible = true">{{ t('ui.拉取镜像') }}</el-button>
-      <el-button type="primary" plain @click="openBuild">{{ t('ui.构建镜像') }}</el-button>
-      <el-upload :show-file-list="false" :http-request="handleUpload" accept=".tar">
-        <el-button type="primary" plain>{{ t('ui.导入镜像') }}</el-button>
-      </el-upload>
-      <el-button type="success" plain :disabled="selected.length === 0" @click="onExport">
-        {{ t('ui.导出所选') }} ({{ selected.length }})
-      </el-button>
-      <div v-if="importing" class="upload-progress">
-        <el-progress :percentage="uploadPercent" :stroke-width="8" style="width: 180px" />
+  <div class="resource-list">
+    <div class="resource-toolbar">
+      <div class="resource-filters">
+        <el-input
+          v-model="search"
+          :placeholder="t('ui.按镜像 ID / 标签搜索')"
+          clearable
+          style="width: 260px"
+          @keyup.enter="refresh"
+        />
+        <el-button @click="refresh">{{ t('ui.查询') }}</el-button>
+        <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      </div>
+      <div class="resource-actions">
+        <el-button type="primary" @click="pullVisible = true">{{ t('ui.拉取镜像') }}</el-button>
+        <el-button @click="openBuild">{{ t('ui.构建镜像') }}</el-button>
+        <el-upload :show-file-list="false" :http-request="handleUpload" accept=".tar">
+          <el-button>{{ t('ui.导入镜像') }}</el-button>
+        </el-upload>
+        <el-button :disabled="selected.length === 0" @click="onExport">
+          {{ t('ui.导出所选') }} ({{ selected.length }})
+        </el-button>
+        <div v-if="importing" class="upload-progress">
+          <el-progress :percentage="uploadPercent" :stroke-width="8" style="width: 180px" />
+        </div>
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" border stripe @selection-change="onSelectionChange">
+    <el-table v-loading="loading" :data="items" @selection-change="onSelectionChange">
       <el-table-column type="selection" width="48" />
       <el-table-column :label="t('ui.镜像')" min-width="260" show-overflow-tooltip>
         <template #default="{ row }">
@@ -487,13 +491,6 @@ onBeforeUnmount(clearTaskTimer)
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;

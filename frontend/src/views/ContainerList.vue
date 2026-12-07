@@ -301,22 +301,26 @@ onBeforeUnmount(closeLogs)
 </script>
 
 <template>
-  <div>
-    <div class="toolbar">
-      <el-input v-model="search" :placeholder="t('ui.按名称 / ID / 镜像搜索')" clearable style="width: 260px" @keyup.enter="refresh" />
-      <el-select v-model="status" :placeholder="t('ui.全部状态')" clearable style="width: 160px" @change="refresh">
-        <el-option :label="t('ui.运行中')" value="running" />
-        <el-option :label="t('ui.已退出')" value="exited" />
-        <el-option :label="t('ui.已创建')" value="created" />
-        <el-option :label="t('ui.已暂停')" value="paused" />
-        <el-option :label="t('ui.重启中')" value="restarting" />
-      </el-select>
-      <el-button type="primary" @click="refresh">{{ t('ui.查询') }}</el-button>
-      <el-button @click="load">{{ t('ui.刷新') }}</el-button>
-      <el-button type="primary" plain @click="openCreate">{{ t('ui.创建容器') }}</el-button>
+  <div class="resource-list">
+    <div class="resource-toolbar">
+      <div class="resource-filters">
+        <el-input v-model="search" :placeholder="t('ui.按名称 / ID / 镜像搜索')" clearable style="width: 260px" @keyup.enter="refresh" />
+        <el-select v-model="status" :placeholder="t('ui.全部状态')" clearable style="width: 160px" @change="refresh">
+          <el-option :label="t('ui.运行中')" value="running" />
+          <el-option :label="t('ui.已退出')" value="exited" />
+          <el-option :label="t('ui.已创建')" value="created" />
+          <el-option :label="t('ui.已暂停')" value="paused" />
+          <el-option :label="t('ui.重启中')" value="restarting" />
+        </el-select>
+        <el-button @click="refresh">{{ t('ui.查询') }}</el-button>
+        <el-button @click="load">{{ t('ui.刷新') }}</el-button>
+      </div>
+      <div class="resource-actions">
+        <el-button type="primary" @click="openCreate">{{ t('ui.创建容器') }}</el-button>
+      </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" border stripe>
+    <el-table v-loading="loading" :data="items">
       <el-table-column prop="name" :label="t('ui.名称')" min-width="160" show-overflow-tooltip />
       <el-table-column :label="t('ui.状态')" width="110">
         <template #default="{ row }">
@@ -476,11 +480,6 @@ onBeforeUnmount(closeLogs)
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-}
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;

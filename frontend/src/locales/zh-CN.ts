@@ -71,8 +71,8 @@ const messages = {
     required: '请输入用户名和密码'
   },
   dashboard: {
-    title: '概览',
-    hostStatus: '运行状态',
+    title: '资源概况',
+    hostStatus: 'Docker 引擎',
     awaitingSample: '等待数据'
   },
   password: {
