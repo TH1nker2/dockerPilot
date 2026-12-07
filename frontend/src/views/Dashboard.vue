@@ -180,7 +180,7 @@ dl, dd { margin: 0; }
   padding: 22px 24px;
   border: 1px solid var(--dp-border);
   border-radius: 12px;
-  background: var(--dp-bg-subtle);
+  background: var(--dp-bg-surface);
   color: var(--dp-text-primary);
 }
 .overview-heading, .metric-label, .engine-status {
