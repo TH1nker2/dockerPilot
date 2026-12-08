@@ -28,6 +28,7 @@ dockerpilot:
   version: 0.2.0
   data-dir: ${DOCKERPILOT_DATA_DIR:./data}
   self:
+    instance-label: ${DOCKERPILOT_SELF_INSTANCE_LABEL:}
     container-id: ${DOCKERPILOT_SELF_CONTAINER_ID:}
     container-name: ${DOCKERPILOT_SELF_CONTAINER_NAME:}
     compose-project: ${DOCKERPILOT_SELF_COMPOSE_PROJECT:}

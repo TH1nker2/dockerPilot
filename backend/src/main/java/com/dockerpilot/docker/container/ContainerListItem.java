@@ -3,6 +3,7 @@ package com.dockerpilot.docker.container;
 public class ContainerListItem {
 
     private String id;
+    private boolean self;
     private String name;
     private String image;
     private String state;
@@ -10,6 +11,14 @@ public class ContainerListItem {
     private Long created;
     private String ports;
     private String composeProject;
+
+    public boolean isSelf() {
+        return self;
+    }
+
+    public void setSelf(boolean self) {
+        this.self = self;
+    }
 
     public String getId() {
         return id;

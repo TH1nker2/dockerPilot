@@ -86,6 +86,7 @@ export default {
     error: 'Check that the container is running, then reopen the terminal.'
   },
   container: {
+    selfLabel: 'DockerPilot instance',
     imageRequired: 'Enter an image to run, such as alpine:3.20.',
     created: 'Container created',
     stopConfirm: 'Stop container {name}?',
@@ -305,6 +306,7 @@ export default {
     imageId: 'Select an image to tag.',
     timeout: 'The request timed out. Refresh the page to check the result before retrying.',
     currentPassword: 'Enter your current password again.',
+    selfUnresolved: 'DockerPilot could not identify its own container. Check the deployment label and Docker connection.',
     selfContainer: 'This container runs DockerPilot. Select a different container.',
     selfProject: 'This project runs DockerPilot. Select a different project.',
     taskMissing: 'Refresh Tasks to see the available tasks.',

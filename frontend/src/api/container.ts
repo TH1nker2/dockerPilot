@@ -3,6 +3,7 @@ import { fetchResource } from './errorMessages'
 import i18n from '../i18n'
 
 export interface ContainerItem {
+  self?: boolean
   id: string
   name: string
   image: string

@@ -13,6 +13,7 @@ export const exactMessages = new Map<string, string>([
   ['用户名不能为空', 'login.required'],
   ['密码不能为空', 'login.required'],
   ['原密码错误', 'error.currentPassword'],
+  ['无法确认 DockerPilot 自身容器', 'error.selfUnresolved'],
   ['禁止操作 DockerPilot 自身容器', 'error.selfContainer'],
   ['禁止操作 DockerPilot 自身 Compose 项目', 'error.selfProject'],
   ['任务不存在', 'error.taskMissing'],

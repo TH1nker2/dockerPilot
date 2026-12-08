@@ -88,6 +88,7 @@ const messages = {
     error: '终端连接失败。请确认容器正在运行，再重新打开终端。'
   },
   container: {
+    selfLabel: 'DockerPilot 自身',
     imageRequired: '请输入要运行的镜像，例如 alpine:3.20。',
     created: '容器创建成功',
     stopConfirm: '确定要停止容器 {name} 吗？',
@@ -307,6 +308,7 @@ const messages = {
     imageId: '请选择要添加标签的镜像。',
     timeout: '请求超时。请刷新页面确认操作结果，再决定是否重试。',
     currentPassword: '当前密码不正确。请重新输入当前密码。',
+    selfUnresolved: '无法确认 DockerPilot 自身容器。请检查部署中的容器标记和 Docker 连接。',
     selfContainer: '此容器正在运行 DockerPilot。请选择其他容器。',
     selfProject: '此项目正在运行 DockerPilot。请选择其他项目。',
     taskMissing: '找不到此任务。请刷新任务列表。',

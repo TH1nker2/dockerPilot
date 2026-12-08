@@ -1,6 +1,8 @@
 package com.dockerpilot.terminal;
 
 import com.dockerpilot.audit.AuditService;
+import com.dockerpilot.common.BusinessException;
+import com.dockerpilot.security.SelfContainerGuard;
 import com.dockerpilot.docker.DockerClientFactory;
 import com.github.dockerjava.api.async.ResultCallback;
 import com.github.dockerjava.api.command.ExecCreateCmdResponse;
@@ -26,19 +28,23 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
 
     private final DockerClientFactory clientFactory;
     private final AuditService auditService;
+    private final SelfContainerGuard selfGuard;
     private final Map<String, TerminalSession> sessions = new ConcurrentHashMap<>();
 
-    public TerminalWebSocketHandler(DockerClientFactory clientFactory, AuditService auditService) {
+    public TerminalWebSocketHandler(DockerClientFactory clientFactory, AuditService auditService,
+                                    SelfContainerGuard selfGuard) {
         this.clientFactory = clientFactory;
         this.auditService = auditService;
+        this.selfGuard = selfGuard;
     }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         String containerId = containerId(session);
         try {
+            String targetId = selfGuard.assertNotSelf(containerId);
             ExecCreateCmdResponse exec = clientFactory.getClient()
-                    .execCreateCmd(containerId)
+                    .execCreateCmd(targetId)
                     .withAttachStdin(true)
                     .withAttachStdout(true)
                     .withAttachStderr(true)
@@ -66,6 +72,8 @@ public class TerminalWebSocketHandler extends TextWebSocketHandler {
             sessions.put(session.getId(), new TerminalSession(containerId, exec.getId(), stdin, callback));
             auditService.record("container", "terminal-open", containerId,
                     "session=" + session.getId(), "SUCCESS", null, 0);
+        } catch (BusinessException ex) {
+            session.close(CloseStatus.POLICY_VIOLATION.withReason(ex.getMessage()));
         } catch (Exception ex) {
             session.close(CloseStatus.SERVER_ERROR.withReason("无法打开容器终端: " + ex.getMessage()));
         }
