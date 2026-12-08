@@ -114,7 +114,6 @@ export default {
     deleteConfirm: 'Delete image {name}? This cannot be undone.',
     dangerTitle: 'Confirm destructive action',
     deleted: 'Image deleted',
-    noTagToExport: 'The selected image has no tags to export',
     importCreated: 'Import task created',
     buildRequired: 'Enter an image name and select a build context TAR',
     downloadStarted: 'Download started',

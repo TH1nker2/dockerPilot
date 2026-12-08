@@ -116,7 +116,6 @@ const messages = {
     deleteConfirm: '确定要删除镜像 {name} 吗？该操作不可恢复。',
     dangerTitle: '危险操作确认',
     deleted: '镜像删除成功',
-    noTagToExport: '所选镜像没有可导出的标签',
     importCreated: '导入任务已创建',
     buildRequired: '请填写镜像名称并选择构建上下文 tar',
     downloadStarted: '下载已开始',

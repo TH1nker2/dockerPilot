@@ -172,13 +172,10 @@ async function onRemove(row: ImageItem) {
 }
 
 async function onExport() {
-  const refs = selected.value
-    .map((image) => image.repoTags.find((tag) => tag !== '<none>:<none>'))
-    .filter((tag): tag is string => Boolean(tag))
-  if (refs.length === 0) {
-    ElMessage.warning(t('image.noTagToExport'))
-    return
-  }
+  if (selected.value.length === 0) return
+  const refs = selected.value.map((image) =>
+    image.repoTags.find((tag) => tag && tag !== '<none>:<none>') ?? image.id
+  )
   const task = await exportImages(refs)
   openTask(task)
 }
@@ -325,8 +322,8 @@ onBeforeUnmount(clearTaskTimer)
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" @selection-change="onSelectionChange">
-      <el-table-column type="selection" width="48" />
+    <el-table v-loading="loading" :data="items" row-key="id" @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="48" reserve-selection />
       <el-table-column :label="t('ui.镜像')" min-width="260" show-overflow-tooltip>
         <template #default="{ row }">
           <span v-if="row.repoTags && row.repoTags.length">{{ row.repoTags.join(' | ') }}</span>
