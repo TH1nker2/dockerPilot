@@ -29,7 +29,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 @Service
@@ -51,8 +53,7 @@ public class ContainerService {
     }
 
     public PageResult<ContainerListItem> list(String search, String status, int page, int pageSize) {
-        DockerClient client = clientFactory.getClient();
-        List<Container> containers = run(() -> client.listContainersCmd().withShowAll(true).exec());
+        List<Container> containers = listAllContainers();
         List<ContainerListItem> items = new ArrayList<>();
         for (Container c : containers) {
             String name = first(c.getNames());
@@ -79,7 +80,7 @@ public class ContainerService {
     }
 
     public List<ContainerListItem> listByImage(String imageId) {
-        List<Container> containers = run(() -> clientFactory.getClient().listContainersCmd().withShowAll(true).exec());
+        List<Container> containers = listAllContainers();
         List<ContainerListItem> items = new ArrayList<>();
         for (Container c : containers) {
             if (imageId != null && !imageId.isBlank()) {
@@ -94,6 +95,21 @@ public class ContainerService {
             items.add(toItem(c));
         }
         return items;
+    }
+
+    public Map<String, Integer> countByImage() {
+        Map<String, Integer> counts = new HashMap<>();
+        for (Container container : listAllContainers()) {
+            String imageId = container.getImageId();
+            if (imageId != null && !imageId.isBlank()) {
+                counts.merge(imageId, 1, Integer::sum);
+            }
+        }
+        return counts;
+    }
+
+    private List<Container> listAllContainers() {
+        return run(() -> clientFactory.getClient().listContainersCmd().withShowAll(true).exec());
     }
 
     public List<ContainerListItem> listByComposeProject(String projectName) {

@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -65,6 +66,7 @@ public class ImageService {
 
     public PageResult<ImageListItem> list(String search, int page, int pageSize) {
         List<Image> images = run(() -> clientFactory.getClient().listImagesCmd().exec());
+        Map<String, Integer> containerCounts = images.isEmpty() ? Map.of() : containerService.countByImage();
         List<ImageListItem> items = new ArrayList<>();
         for (Image image : images) {
             List<String> repoTags = image.getRepoTags() == null ? List.of() : Arrays.asList(image.getRepoTags());
@@ -82,7 +84,7 @@ public class ImageService {
             item.setRepoDigests(image.getRepoDigests() == null ? List.of() : Arrays.asList(image.getRepoDigests()));
             item.setSize(image.getSize());
             item.setCreated(image.getCreated());
-            item.setContainers(image.getContainers());
+            item.setContainers(containerCounts.getOrDefault(image.getId(), 0));
             items.add(item);
         }
         int total = items.size();
