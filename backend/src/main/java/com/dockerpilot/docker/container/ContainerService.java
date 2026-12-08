@@ -349,9 +349,9 @@ public class ContainerService {
                 } else {
                     cmd.withTail(tail);
                 }
-                cmd.exec(callback);
                 // Flush response headers even when the container has no log output.
                 emitter.send(SseEmitter.event().comment("connected"));
+                cmd.exec(callback);
                 keepLogStreamAlive(emitter, closed, close);
             } catch (Exception ex) {
                 close.run();
