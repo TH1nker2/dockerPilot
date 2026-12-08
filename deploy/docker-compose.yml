@@ -9,8 +9,18 @@ services:
       - "8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./data:/app/data
-      - ./logs:/app/logs
+      - type: bind
+        source: ./data
+        target: /app/data
+        bind:
+          create_host_path: false
+          selinux: z
+      - type: bind
+        source: ./logs
+        target: /app/logs
+        bind:
+          create_host_path: false
+          selinux: z
     group_add:
       - "${DOCKER_GID:-999}"
     environment:

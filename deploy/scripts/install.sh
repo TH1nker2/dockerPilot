@@ -16,8 +16,6 @@ if ss -ltn 2>/dev/null | grep -q ':8080 '; then
   fail "端口 8080 已被占用"
 fi
 
-mkdir -p data logs
-
 if [ ! -f .env ]; then
   JWT_SECRET_VALUE="$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 48)"
   ADMIN_PASSWORD_VALUE="${ADMIN_PASSWORD:-admin123}"
@@ -36,6 +34,8 @@ if [ -f docker-pilot.tar ]; then
   info "加载离线镜像 docker-pilot.tar"
   docker load -i docker-pilot.tar
 fi
+
+bash "$SCRIPT_DIR/prepare-storage.sh"
 
 info "启动 DockerPilot"
 docker compose up -d

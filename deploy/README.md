@@ -22,10 +22,10 @@ docker save docker-pilot:0.2.0 -o deploy/docker-pilot.tar
 ```bash
 cd deploy
 chmod +x scripts/*.sh
-./scripts/install.sh
+bash scripts/install.sh
 ```
 
-安装脚本会检查 Docker、Compose V2、Docker Socket、端口 8080，生成随机 `JWT_SECRET`，使用默认管理员密码 `admin123`（可通过 `ADMIN_PASSWORD` 覆盖），加载镜像并启动。
+安装脚本会检查 Docker、Compose V2、Docker Socket 和端口 8080，生成随机 `JWT_SECRET`，使用默认管理员密码 `admin123`（可通过 `ADMIN_PASSWORD` 覆盖），加载镜像并检查数据和日志目录的写权限，再启动服务。
 
 启动后访问：`http://<服务器IP>:8080`
 
@@ -45,6 +45,19 @@ deploy/
 ```
 
 容器以非 root 用户 `dockerpilot` 运行，通过 `group_add: DOCKER_GID` 获得 Docker Socket 访问权限；不修改宿主机 Socket 权限，不使用 privileged。
+
+首次安装时，脚本会按镜像的实际 UID/GID 初始化空的 `data/` 和 `logs/`，并在启动前验证写权限。使用 `start.sh` 或 `restart.sh` 也会执行检查。
+
+已有部署恢复备份或迁移后，如果目录或 SQLite 文件的权限不匹配，先停服并备份 `data/`、`logs/` 和 `.env`，再执行：
+
+```bash
+bash scripts/stop.sh
+# 备份 data/、logs/ 和 .env 后继续
+bash scripts/prepare-storage.sh --repair-existing
+bash scripts/start.sh
+```
+
+如果直接使用 Compose，在已有 `.env` 且镜像已加载后，先运行 `bash scripts/prepare-storage.sh`，再运行 `docker compose up -d`。
 
 ## 常用运维
 

@@ -1,16 +1,21 @@
 name: Release
 
 on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - ".github/scripts/**"
+      - ".github/workflows/release.yml"
   push:
     tags:
       - "v*.*.*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -24,7 +29,14 @@ jobs:
 
       - name: Verify version consistency
         id: version
-        run: bash .github/scripts/verify-release-version.sh "${{ github.ref_name }}"
+        env:
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            RELEASE_REF="v$(python3 -c 'import json; print(json.load(open("frontend/package.json"))["version"])')"
+          fi
+          bash .github/scripts/verify-release-version.sh "$RELEASE_REF"
 
   build:
     name: Build Linux ${{ matrix.arch }}
@@ -51,6 +63,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Install packaging tools
+        if: github.event_name == 'push'
         run: |
           set -euo pipefail
           sudo apt-get update
@@ -68,7 +81,7 @@ jobs:
             --cache-to "type=gha,mode=max,scope=release-${{ matrix.arch }}" \
             .
 
-      - name: Verify and smoke-test image
+      - name: Verify image and smoke-test Linux bind-mount installation
         run: |
           set -euo pipefail
           image_platform="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "docker-pilot:${VERSION}")"
@@ -79,33 +92,10 @@ jobs:
             [[ "$image_platform" == "${{ matrix.platform }}" ]]
           fi
 
-          container="dockerpilot-release-smoke-${{ matrix.arch }}"
-          # shellcheck disable=SC2329
-          cleanup() {
-            docker logs "$container" || true
-            docker rm -f "$container" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-
-          docker run -d \
-            --name "$container" \
-            --platform "${{ matrix.platform }}" \
-            -p 127.0.0.1:18080:8080 \
-            -e JWT_SECRET=release-smoke-test-secret-0123456789abcdef0123456789 \
-            -e ADMIN_PASSWORD=admin123 \
-            "docker-pilot:${VERSION}"
-
-          for _ in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:18080/actuator/health | grep -q '"status":"UP"'; then
-              exit 0
-            fi
-            sleep 2
-          done
-
-          echo "Health check failed" >&2
-          exit 1
+          bash .github/scripts/smoke-test-linux-deploy.sh
 
       - name: Export image
+        if: github.event_name == 'push'
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/release"
@@ -113,6 +103,7 @@ jobs:
             -o "${RUNNER_TEMP}/docker-pilot-${VERSION}-${{ matrix.arch }}.tar"
 
       - name: Create ZIP and 7z packages
+        if: github.event_name == 'push'
         run: |
           set -euo pipefail
           bash deploy/release/package.sh \
@@ -122,6 +113,7 @@ jobs:
             "${RUNNER_TEMP}/release"
 
       - name: Upload release artifacts
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.arch }}
@@ -132,6 +124,9 @@ jobs:
 
   release:
     name: Publish GitHub Release
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
     needs:
       - validate
       - build
