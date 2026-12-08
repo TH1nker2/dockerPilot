@@ -266,9 +266,9 @@ async function onLogs(row: ContainerItem) {
     }, (text) => {
       logsText.value += text + '\n'
     })
-  } catch {
+  } catch (error) {
     if (!request.signal.aborted) {
-      ElMessage.error(t('error.logRequestFailed'))
+      ElMessage.error(error instanceof Error && !(error instanceof TypeError) ? error.message : t('error.logRequestFailed'))
     }
   } finally {
     if (logsRequest === request) {

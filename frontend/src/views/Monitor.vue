@@ -5,6 +5,7 @@ import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import { ApiError } from '../api/request'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import {
@@ -148,7 +149,7 @@ async function refresh() {
       await loadContainers()
     }
   } catch (error: any) {
-    ElMessage.error(error?.message || t('monitor.loadFailed'))
+    if (!(error instanceof ApiError)) ElMessage.error(t('monitor.loadFailed'))
   }
 }
 
