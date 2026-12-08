@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatDateTime } from '../utils/dateTime'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
@@ -24,7 +24,7 @@ echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, Canvas
 
 const themeStore = useThemeStore()
 const { t, locale } = useI18n()
-const activeTab = ref('host')
+const activeTab = ref<'host' | 'container'>('host')
 const host = ref<HostView | null>(null)
 const hostHistory = ref<HostMetric[]>([])
 const containers = ref<ContainerView[]>([])
@@ -54,133 +54,131 @@ function percent(used?: number, total?: number) {
   return used && total ? Math.min(100, Math.round((used * 100) / total)) : 0
 }
 
-function chartTheme() {
-  return themeStore.theme === 'dark' ? 'dark' : undefined
-}
+function updateChart(tab: 'host' | 'container', configure = false) {
+  const isHost = tab === 'host'
+  const element = isHost ? hostChartEl.value : containerChartEl.value
+  if (!element || activeTab.value !== tab) return
 
-function initHostChart() {
-  if (!hostChartEl.value) {
-    return
+  let chart = isHost ? hostChart : containerChart
+  if (!chart) {
+    chart = echarts.init(element, themeStore.theme === 'dark' ? 'dark' : undefined)
+    if (isHost) hostChart = chart
+    else containerChart = chart
+    configure = true
   }
-  hostChart?.dispose()
-  hostChart = echarts.init(hostChartEl.value, chartTheme())
-  hostChart.setOption({
-    backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis' },
-    legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryPercentLegend')] },
-    grid: { left: 45, right: 20, top: 40, bottom: 30, containLabel: true },
-    xAxis: { type: 'category', data: hostHistory.value.map((item) => formatDateTime(item.sampledAt)) },
-    yAxis: { type: 'value', max: 100 },
-    series: [
-      {
-        name: t('monitor.cpuLegend'),
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: hostHistory.value.map((item) => item.cpuPercent ?? 0)
-      },
-      {
-        name: t('monitor.memoryPercentLegend'),
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: hostHistory.value.map((item) => percent(item.memUsed, item.memTotal))
-      }
-    ]
+
+  const history = isHost ? hostHistory.value : containerHistory.value
+  const cpuName = t('monitor.cpuLegend')
+  const memoryName = t(isHost ? 'monitor.memoryPercentLegend' : 'monitor.memoryMbLegend')
+  const series = [
+    {
+      id: 'cpu',
+      name: cpuName,
+      type: 'line' as const,
+      smooth: true,
+      showSymbol: false,
+      data: history.map((item) => ({ id: String(item.id), value: item.cpuPercent ?? 0 }))
+    },
+    {
+      id: 'memory',
+      name: memoryName,
+      type: 'line' as const,
+      smooth: true,
+      showSymbol: false,
+      data: history.map((item) => ({
+        id: String(item.id),
+        value: 'containerId' in item
+          ? Math.round((item.memUsage ?? 0) / 1024 / 1024)
+          : percent(item.memUsed, item.memTotal)
+      }))
+    }
+  ]
+  chart.setOption({
+    ...(configure ? {
+      backgroundColor: 'transparent',
+      tooltip: { trigger: 'axis' },
+      legend: { data: [cpuName, memoryName] },
+      grid: { left: 45, right: 20, top: 40, bottom: 30, containLabel: true },
+      yAxis: { type: 'value', max: isHost ? 100 : undefined }
+    } : {}),
+    xAxis: { type: 'category', data: history.map((item) => formatDateTime(item.sampledAt)) },
+    series
   })
 }
 
-function initContainerChart() {
-  if (!containerChartEl.value) {
-    return
-  }
-  containerChart?.dispose()
-  containerChart = echarts.init(containerChartEl.value, chartTheme())
-  containerChart.setOption({
-    backgroundColor: 'transparent',
-    tooltip: { trigger: 'axis' },
-    legend: { data: [t('monitor.cpuLegend'), t('monitor.memoryMbLegend')] },
-    grid: { left: 45, right: 20, top: 40, bottom: 30, containLabel: true },
-    xAxis: { type: 'category', data: containerHistory.value.map((item) => formatDateTime(item.sampledAt)) },
-    yAxis: { type: 'value' },
-    series: [
-      {
-        name: t('monitor.cpuLegend'),
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: containerHistory.value.map((item) => item.cpuPercent ?? 0)
-      },
-      {
-        name: t('monitor.memoryMbLegend'),
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        data: containerHistory.value.map((item) => Math.round((item.memUsage ?? 0) / 1024 / 1024))
-      }
-    ]
-  })
+// The history endpoints return the rolling 24-hour window, ordered oldest first.
+function historyChanged(previous: { id: number }[], incoming: { id: number }[]) {
+  return previous.length !== incoming.length || incoming.some((sample, index) => sample.id !== previous[index]?.id)
 }
 
-async function loadHost() {
-  host.value = await getHost()
-  hostHistory.value = await getHostHistory(24)
-  await nextTick()
-  initHostChart()
-}
-
-async function loadContainers() {
-  containers.value = await getContainers()
-  if (!selectedContainer.value && containers.value.length > 0) {
-    selectedContainer.value = containers.value[0].containerId
-  }
-  if (selectedContainer.value) {
-    containerHistory.value = await getContainerHistory(selectedContainer.value, 24)
-  }
-  await nextTick()
-  initContainerChart()
-}
+let refreshVersion = 0
+let refreshing = false
+let lastContainer = ''
 
 async function refresh() {
+  const version = ++refreshVersion
+  refreshing = true
   try {
     if (activeTab.value === 'host') {
-      await loadHost()
-    } else {
-      await loadContainers()
+      const [view, history] = await Promise.all([getHost(), getHostHistory(24)])
+      if (version !== refreshVersion) return
+      host.value = view
+      if (historyChanged(hostHistory.value, history) || !hostChart) {
+        hostHistory.value = history
+        updateChart('host')
+      }
+      return
     }
-  } catch (error: any) {
-    if (!(error instanceof ApiError)) ElMessage.error(t('monitor.loadFailed'))
+
+    const list = await getContainers()
+    if (version !== refreshVersion) return
+    containers.value = list
+    const id = list.some((item) => item.containerId === selectedContainer.value)
+      ? selectedContainer.value
+      : list[0]?.containerId ?? ''
+    selectedContainer.value = id
+    if (lastContainer !== id) {
+      lastContainer = id
+      containerHistory.value = []
+      updateChart('container')
+    }
+    const history = id ? await getContainerHistory(id, 24) : []
+    if (version !== refreshVersion) return
+    if (historyChanged(containerHistory.value, history) || !containerChart) {
+      containerHistory.value = history
+      updateChart('container')
+    }
+  } catch (error) {
+    if (version === refreshVersion && !(error instanceof ApiError)) ElMessage.error(t('monitor.loadFailed'))
+  } finally {
+    if (version === refreshVersion) refreshing = false
   }
 }
 
-async function onContainerChange() {
-  await loadContainers()
-}
-
-watch(activeTab, () => refresh())
+watch(activeTab, (tab) => {
+  const chart = tab === 'host' ? hostChart : containerChart
+  chart?.resize()
+  updateChart(tab, true)
+  void refresh()
+}, { flush: 'post' })
 watch(() => themeStore.theme, () => {
-  if (activeTab.value === 'host') {
-    initHostChart()
-  } else {
-    initContainerChart()
-  }
+  hostChart?.dispose()
+  containerChart?.dispose()
+  hostChart = null
+  containerChart = null
+  updateChart(activeTab.value)
 })
-watch(locale, () => {
-  if (activeTab.value === 'host') {
-    initHostChart()
-  } else {
-    initContainerChart()
-  }
-})
+watch(locale, () => updateChart(activeTab.value, true))
 
-onMounted(async () => {
-  await refresh()
-  timer = window.setInterval(refresh, 10000)
+onMounted(() => {
+  void refresh()
+  timer = window.setInterval(() => {
+    if (!refreshing) void refresh()
+  }, 10000)
 })
 onBeforeUnmount(() => {
-  if (timer !== null) {
-    window.clearInterval(timer)
-  }
+  refreshVersion++
+  if (timer !== null) window.clearInterval(timer)
   hostChart?.dispose()
   containerChart?.dispose()
 })
@@ -229,7 +227,7 @@ onBeforeUnmount(() => {
           <el-table-column prop="pids" :label="t('ui.进程数')" width="90" />
         </el-table>
         <div class="container-toolbar">
-          <el-select v-model="selectedContainer" :placeholder="t('ui.选择容器查看历史')" style="width: 260px" @change="onContainerChange">
+          <el-select v-model="selectedContainer" :placeholder="t('ui.选择容器查看历史')" style="width: 260px" @change="refresh">
             <el-option v-for="c in containers" :key="c.containerId" :label="c.containerName" :value="c.containerId" />
           </el-select>
         </div>
