@@ -225,7 +225,7 @@ textarea {
   --el-table-bg-color: var(--dp-bg-surface);
   --el-table-tr-bg-color: var(--dp-bg-surface);
   --el-table-header-bg-color: var(--dp-bg-subtle);
-  --el-table-row-hover-bg-color: var(--dp-accent-soft);
+  --el-table-row-hover-bg-color: color-mix(in srgb, var(--dp-accent) 12%, var(--dp-bg-surface));
   --el-table-border-color: var(--dp-border);
   --el-table-text-color: var(--dp-text-secondary);
   --el-table-header-text-color: var(--dp-text-muted);

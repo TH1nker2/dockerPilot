@@ -330,18 +330,20 @@ onBeforeUnmount(closeLogs)
       <el-table-column :label="t('ui.创建时间')" width="170">
         <template #default="{ row }">{{ formatDateTime(row.created) }}</template>
       </el-table-column>
-      <el-table-column :label="t('ui.操作')" width="390" fixed="right">
+      <el-table-column :label="t('ui.操作')" width="320" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="onDetail(row)">{{ t('ui.详情') }}</el-button>
-          <el-button link type="primary" @click="onLogs(row)">{{ t('ui.日志') }}</el-button>
-          <el-button link type="primary" @click="openTerminal(row)">{{ t('ui.终端') }}</el-button>
-          <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">{{ t('ui.启动') }}</el-button>
-          <el-button v-else link type="warning" @click="onStop(row)">{{ t('ui.停止') }}</el-button>
-          <el-button link type="primary" @click="onRestart(row)">{{ t('ui.重启') }}</el-button>
-          <el-button link type="primary" @click="openRename(row)">{{ t('ui.重命名') }}</el-button>
-          <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">{{ t('ui.暂停') }}</el-button>
-          <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">{{ t('ui.恢复') }}</el-button>
-          <el-button link type="danger" @click="onRemove(row)">{{ t('ui.删除') }}</el-button>
+          <div class="container-actions">
+            <el-button link type="primary" @click="onDetail(row)">{{ t('ui.详情') }}</el-button>
+            <el-button link type="primary" @click="onLogs(row)">{{ t('ui.日志') }}</el-button>
+            <el-button link type="primary" @click="openTerminal(row)">{{ t('ui.终端') }}</el-button>
+            <el-button v-if="row.state !== 'running'" link type="success" @click="onStart(row)">{{ t('ui.启动') }}</el-button>
+            <el-button v-else link type="warning" @click="onStop(row)">{{ t('ui.停止') }}</el-button>
+            <el-button link type="primary" @click="onRestart(row)">{{ t('ui.重启') }}</el-button>
+            <el-button link type="primary" @click="openRename(row)">{{ t('ui.重命名') }}</el-button>
+            <el-button v-if="row.state === 'running'" link type="primary" @click="onPause(row)">{{ t('ui.暂停') }}</el-button>
+            <el-button v-if="row.state === 'paused'" link type="primary" @click="onResume(row)">{{ t('ui.恢复') }}</el-button>
+            <el-button class="container-remove" link type="danger" @click="onRemove(row)">{{ t('ui.删除') }}</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -477,6 +479,22 @@ onBeforeUnmount(closeLogs)
 </template>
 
 <style scoped>
+.container-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  justify-items: start;
+  gap: 2px 8px;
+}
+
+.container-actions .el-button {
+  margin: 0;
+}
+
+.container-remove {
+  grid-column: 4;
+}
+
 .pagination {
   margin-top: 16px;
   justify-content: flex-end;
