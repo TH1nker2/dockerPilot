@@ -42,8 +42,8 @@ export interface ContainerMetric {
 }
 
 export const getHost = () => request.get('/monitor/host') as Promise<HostView>
-export const getHostHistory = (hours = 24) =>
-  request.get('/monitor/host/history', { params: { hours } }) as Promise<HostMetric[]>
+export const getHostHistory = (minutes = 30) =>
+  request.get('/monitor/host/history', { params: { minutes } }) as Promise<HostMetric[]>
 export const getContainers = () => request.get('/monitor/containers') as Promise<ContainerView[]>
-export const getContainerHistory = (id: string, hours = 24) =>
-  request.get(`/monitor/containers/${id}/history`, { params: { hours } }) as Promise<ContainerMetric[]>
+export const getContainerHistory = (id: string, minutes = 30) =>
+  request.get(`/monitor/containers/${id}/history`, { params: { minutes } }) as Promise<ContainerMetric[]>

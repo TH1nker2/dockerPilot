@@ -25,8 +25,9 @@ public class MonitorController {
     }
 
     @GetMapping("/host/history")
-    public ApiResponse<List<HostMetric>> hostHistory(@RequestParam(defaultValue = "24") int hours) {
-        return ApiResponse.ok(monitorService.hostHistory(hours));
+    public ApiResponse<List<HostMetric>> hostHistory(@RequestParam(defaultValue = "24") int hours,
+            @RequestParam(required = false) Integer minutes) {
+        return ApiResponse.ok(monitorService.hostHistory(historyMinutes(hours, minutes)));
     }
 
     @GetMapping("/containers")
@@ -36,7 +37,12 @@ public class MonitorController {
 
     @GetMapping("/containers/{id}/history")
     public ApiResponse<List<ContainerMetric>> containerHistory(@PathVariable String id,
-                                                               @RequestParam(defaultValue = "24") int hours) {
-        return ApiResponse.ok(monitorService.containerHistory(id, hours));
+                                                               @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(required = false) Integer minutes) {
+        return ApiResponse.ok(monitorService.containerHistory(id, historyMinutes(hours, minutes)));
+    }
+
+    private int historyMinutes(int hours, Integer minutes) {
+        return minutes == null ? Math.max(1, Math.min(hours, 168)) * 60 : minutes;
     }
 }
