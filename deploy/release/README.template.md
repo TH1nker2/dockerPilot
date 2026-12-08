@@ -18,6 +18,7 @@
 - `scripts/start.sh`：启动
 - `scripts/stop.sh`：停止
 - `scripts/restart.sh`：重启
+- `scripts/prepare-storage.sh`：准备并检查数据和日志目录权限
 - `scripts/logs.sh`：查看日志
 - `scripts/backup.sh`：备份数据和配置
 - `scripts/uninstall.sh`：卸载容器
@@ -37,10 +38,10 @@
 
 ```bash
 chmod +x scripts/*.sh
-./scripts/install.sh
+bash scripts/install.sh
 ```
 
-安装脚本会加载镜像、生成 `.env`、启动 DockerPilot 并等待健康检查通过。
+安装脚本会加载镜像、生成 `.env`，按镜像实际运行身份初始化空的 `data/` 和 `logs/`，确认可写后启动 DockerPilot 并等待健康检查通过。
 
 访问地址：
 
@@ -51,6 +52,11 @@ http://<服务器IP>:8080
 默认管理员账号为 `admin`，默认密码为 `admin123`。可通过
 `ADMIN_PASSWORD=<新密码> ./scripts/install.sh` 覆盖初始密码，首次登录后
 应立即修改。
+
+已有部署如因迁移或恢复备份遇到存储权限错误，请先运行
+`bash scripts/stop.sh`，备份 `data/`、`logs/` 和 `.env` 后运行
+`bash scripts/prepare-storage.sh --repair-existing`，再运行
+`bash scripts/start.sh`。
 
 ## 校验
 
