@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatDateTime } from '../utils/dateTime'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type TableInstance } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useStatusLabel } from '../composables/useStatusLabel'
 import {
@@ -30,6 +30,7 @@ const pageSize = ref(20)
 const search = ref('')
 const loading = ref(false)
 const selected = ref<ImageItem[]>([])
+const imageTable = ref<TableInstance>()
 
 const pullVisible = ref(false)
 const pullForm = ref({ repository: '', tag: 'latest' })
@@ -167,8 +168,12 @@ async function onRemove(row: ImageItem) {
     return
   }
   await removeImage(row.id, true)
+  const selectedRow = selected.value.find((image) => image.id === row.id)
+  if (selectedRow) {
+    imageTable.value?.toggleRowSelection(selectedRow, false)
+  }
   ElMessage.success(t('image.deleted'))
-  load()
+  await load()
 }
 
 async function onExport() {
@@ -322,7 +327,7 @@ onBeforeUnmount(clearTaskTimer)
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="items" row-key="id" @selection-change="onSelectionChange">
+    <el-table ref="imageTable" v-loading="loading" :data="items" row-key="id" @selection-change="onSelectionChange">
       <el-table-column type="selection" width="48" reserve-selection />
       <el-table-column :label="t('ui.镜像')" min-width="260" show-overflow-tooltip>
         <template #default="{ row }">
