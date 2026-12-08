@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
         </el-card>
       </el-tab-pane>
 
-      <el-tab-pane :label="t('ui.容器监控')" name="containers">
+      <el-tab-pane :label="t('ui.容器监控')" name="container">
         <el-table :data="containers" border size="small">
           <el-table-column prop="containerName" :label="t('ui.容器')" min-width="180" show-overflow-tooltip />
           <el-table-column :label="t('ui.CPU')" width="90">
