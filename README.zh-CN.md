@@ -44,7 +44,7 @@ Windows + Docker Desktop：
 ```powershell
 # Docker 端点可通过 docker context inspect 查看
 $env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'
-java -jar target/docker-pilot-backend-0.1.0.jar
+java -jar target/docker-pilot-backend-0.2.1.jar
 ```
 
 启动前端：

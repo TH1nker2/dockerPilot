@@ -2,7 +2,7 @@ name: docker-pilot
 
 services:
   docker-pilot:
-    image: docker-pilot:0.2.0
+    image: docker-pilot:0.2.1
     container_name: docker-pilot
     labels:
       io.dockerpilot.instance: docker-pilot

@@ -45,7 +45,7 @@ Windows with Docker Desktop:
 ```powershell
 # Use the Docker endpoint shown by: docker context inspect
 $env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'
-java -jar target/docker-pilot-backend-0.1.0.jar
+java -jar target/docker-pilot-backend-0.2.1.jar
 ```
 
 Start the frontend:

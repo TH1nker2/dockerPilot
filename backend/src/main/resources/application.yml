@@ -25,7 +25,7 @@ mybatis-plus:
     map-underscore-to-camel-case: true
 
 dockerpilot:
-  version: 0.2.0
+  version: 0.2.1
   data-dir: ${DOCKERPILOT_DATA_DIR:./data}
   self:
     instance-label: ${DOCKERPILOT_SELF_INSTANCE_LABEL:}
