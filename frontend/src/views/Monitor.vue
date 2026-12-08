@@ -58,7 +58,7 @@ function percent(used?: number, total?: number) {
 function updateChart(tab: 'host' | 'container', configure = false) {
   const isHost = tab === 'host'
   const element = isHost ? hostChartEl.value : containerChartEl.value
-  if (!element || activeTab.value !== tab) return
+  if (!element?.clientWidth || !element.clientHeight || activeTab.value !== tab) return
 
   let chart = isHost ? hostChart : containerChart
   if (!chart) {
@@ -157,8 +157,6 @@ async function refresh() {
 }
 
 watch(activeTab, (tab) => {
-  const chart = tab === 'host' ? hostChart : containerChart
-  chart?.resize()
   updateChart(tab, true)
   void refresh()
 }, { flush: 'post' })
@@ -171,6 +169,25 @@ watch(() => themeStore.theme, () => {
 })
 watch(locale, () => updateChart(activeTab.value, true))
 
+const chartResizeObserver = new ResizeObserver(() => {
+  const tab = activeTab.value
+  const element = tab === 'host' ? hostChartEl.value : containerChartEl.value
+  if (!element?.clientWidth || !element.clientHeight) return
+
+  const chart = tab === 'host' ? hostChart : containerChart
+  if (chart) {
+    chart.resize()
+  } else {
+    updateChart(tab)
+  }
+})
+
+watch([hostChartEl, containerChartEl], ([hostElement, containerElement]) => {
+  chartResizeObserver.disconnect()
+  if (hostElement) chartResizeObserver.observe(hostElement)
+  if (containerElement) chartResizeObserver.observe(containerElement)
+}, { flush: 'post' })
+
 onMounted(() => {
   void refresh()
   timer = window.setInterval(() => {
@@ -178,6 +195,7 @@ onMounted(() => {
   }, 10000)
 })
 onBeforeUnmount(() => {
+  chartResizeObserver.disconnect()
   refreshVersion++
   if (timer !== null) window.clearInterval(timer)
   hostChart?.dispose()
