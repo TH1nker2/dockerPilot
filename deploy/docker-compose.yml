@@ -4,6 +4,8 @@ services:
   docker-pilot:
     image: docker-pilot:0.2.0
     container_name: docker-pilot
+    labels:
+      io.dockerpilot.instance: docker-pilot
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -28,6 +30,7 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       DOCKERPILOT_DATA_DIR: /app/data
       DOCKERPILOT_SELF_CONTAINER_NAME: docker-pilot
+      DOCKERPILOT_SELF_INSTANCE_LABEL: docker-pilot
       DOCKERPILOT_SELF_COMPOSE_PROJECT: docker-pilot
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}

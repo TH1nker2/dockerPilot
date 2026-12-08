@@ -134,6 +134,7 @@ public class ContainerService {
         name = name.startsWith("/") ? name.substring(1) : name;
         ContainerListItem item = new ContainerListItem();
         item.setId(c.getId());
+        item.setSelf(selfGuard.isSelf(c));
         item.setName(name);
         item.setImage(c.getImage());
         item.setState(c.getState());
@@ -241,55 +242,58 @@ public class ContainerService {
 
     public void start(String id) {
         auditService.auditVoid("container", "start", id, null,
-                () -> run(() -> clientFactory.getClient().startContainerCmd(id).exec()));
+                () -> {
+                    String targetId = selfGuard.assertNotSelf(id);
+                    run(() -> clientFactory.getClient().startContainerCmd(targetId).exec());
+                });
     }
 
     public void stop(String id) {
         auditService.auditVoid("container", "stop", id, null, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().stopContainerCmd(id).withTimeout(10).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().stopContainerCmd(targetId).withTimeout(10).exec());
         });
     }
 
     public void restart(String id) {
         auditService.auditVoid("container", "restart", id, null, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().restartContainerCmd(id).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().restartContainerCmd(targetId).exec());
         });
     }
 
     public void pause(String id) {
         auditService.auditVoid("container", "pause", id, null, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().pauseContainerCmd(id).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().pauseContainerCmd(targetId).exec());
         });
     }
 
     public void unpause(String id) {
         auditService.auditVoid("container", "resume", id, null, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().unpauseContainerCmd(id).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().unpauseContainerCmd(targetId).exec());
         });
     }
 
     public void kill(String id) {
         auditService.auditVoid("container", "kill", id, null, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().killContainerCmd(id).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().killContainerCmd(targetId).exec());
         });
     }
 
     public void remove(String id, boolean force) {
         auditService.auditVoid("container", "remove", id, "force=" + force, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().removeContainerCmd(id).withForce(force).withRemoveVolumes(false).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().removeContainerCmd(targetId).withForce(force).withRemoveVolumes(false).exec());
         });
     }
 
     public void rename(String id, String newName) {
         auditService.auditVoid("container", "rename", id, "newName=" + newName, () -> {
-            selfGuard.assertNotSelf(id);
-            run(() -> clientFactory.getClient().renameContainerCmd(id).withName(newName).exec());
+            String targetId = selfGuard.assertNotSelf(id);
+            run(() -> clientFactory.getClient().renameContainerCmd(targetId).withName(newName).exec());
         });
     }
 
