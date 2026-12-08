@@ -28,8 +28,8 @@
 
 ```bash
 cd docker-pilot
-docker build -f deploy/Dockerfile -t docker-pilot:0.1.0 .
-docker save docker-pilot:0.1.0 -o deploy/docker-pilot.tar
+docker build -f deploy/Dockerfile -t docker-pilot:0.2.1 .
+docker save docker-pilot:0.2.1 -o deploy/docker-pilot.tar
 ```
 
 将 `deploy/` 整个目录拷贝到目标主机，执行 `scripts/install.sh`。
@@ -42,7 +42,7 @@ docker save docker-pilot:0.1.0 -o deploy/docker-pilot.tar
 docker buildx build \
   --platform linux/arm64 \
   -f deploy/Dockerfile \
-  -t docker-pilot:0.1.0 \
+  -t docker-pilot:0.2.1 \
   --output type=docker,dest=deploy/docker-pilot-arm64.tar \
   .
 ```
