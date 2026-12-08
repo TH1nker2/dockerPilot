@@ -118,10 +118,13 @@ export async function downloadContainerLogs(id: string) {
 
 export async function streamContainerLogs(
   id: string,
+  signal: AbortSignal,
+  onOpen: () => void,
   onMessage: (text: string) => void
-): Promise<() => void> {
+): Promise<void> {
   const token = localStorage.getItem('dockerpilot_token') || ''
   const resp = await fetch(`/api/v1/containers/${id}/logs?tail=300&timestamps=true`, {
+    signal,
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'text/event-stream'
@@ -133,12 +136,12 @@ export async function streamContainerLogs(
   const reader = resp.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
-  let stopped = false
-
-  ;(async function pump() {
-    while (!stopped) {
+  try {
+    if (signal.aborted) return
+    onOpen()
+    while (!signal.aborted) {
       const { done, value } = await reader.read()
-      if (done) {
+      if (done || signal.aborted) {
         break
       }
       buffer += decoder.decode(value, { stream: true })
@@ -150,12 +153,7 @@ export async function streamContainerLogs(
         }
       }
     }
-  })().catch(() => {
-    // 连接中断时静默处理
-  })
-
-  return () => {
-    stopped = true
-    reader.cancel().catch(() => {})
+  } finally {
+    reader.releaseLock()
   }
 }
