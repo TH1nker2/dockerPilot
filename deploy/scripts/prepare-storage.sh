@@ -59,7 +59,7 @@ probe_storage() {
       fi
     done
 
-    for path in /app/data/docker-pilot.db /app/data/docker-pilot.db-wal +                /app/data/docker-pilot.db-shm /app/logs/docker-pilot.log; do
+    for path in /app/data/docker-pilot.db /app/data/docker-pilot.db-wal /app/data/docker-pilot.db-shm /app/logs/docker-pilot.log; do
       if [ -e "$path" ] || [ -L "$path" ]; then
         if [ -L "$path" ] || [ ! -f "$path" ] || [ ! -r "$path" ] || [ ! -w "$path" ]; then
           stat -c "%n owner=%u:%g mode=%a" "$path" >&2
