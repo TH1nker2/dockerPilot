@@ -66,7 +66,7 @@ const logsText = ref('')
 const logsKeyword = ref('')
 const logsContainerId = ref('')
 const logsContainer = ref<HTMLElement | null>(null)
-let stopLogs: (() => void) | null = null
+let logsRequest: AbortController | null = null
 
 const stateTag: Record<string, string> = {
   running: 'success',
@@ -252,15 +252,30 @@ async function onDetail(row: ContainerItem) {
 }
 
 async function onLogs(row: ContainerItem) {
+  logsRequest?.abort()
+  const request = new AbortController()
+  logsRequest = request
   logsVisible.value = true
   logsLoading.value = true
   logsText.value = ''
   logsKeyword.value = ''
   logsContainerId.value = row.id
-  stopLogs = await streamContainerLogs(row.id, (text) => {
-    logsText.value += text + '\n'
-  })
-  logsLoading.value = false
+  try {
+    await streamContainerLogs(row.id, request.signal, () => {
+      logsLoading.value = false
+    }, (text) => {
+      logsText.value += text + '\n'
+    })
+  } catch {
+    if (!request.signal.aborted) {
+      ElMessage.error(t('error.logRequestFailed'))
+    }
+  } finally {
+    if (logsRequest === request) {
+      logsRequest = null
+      logsLoading.value = false
+    }
+  }
 }
 
 const filteredLogs = computed(() => {
@@ -286,10 +301,9 @@ async function onDownloadLogs() {
 }
 
 function closeLogs() {
-  if (stopLogs) {
-    stopLogs()
-    stopLogs = null
-  }
+  logsRequest?.abort()
+  logsRequest = null
+  logsLoading.value = false
   logsVisible.value = false
 }
 
@@ -463,7 +477,7 @@ onBeforeUnmount(closeLogs)
       </template>
     </el-drawer>
 
-    <el-dialog append-to-body v-model="logsVisible" :title="t('ui.容器日志')" width="70%" @closed="closeLogs">
+    <el-dialog append-to-body v-model="logsVisible" :title="t('ui.容器日志')" width="70%" @close="closeLogs">
       <div class="log-toolbar">
         <el-input v-model="logsKeyword" :placeholder="t('ui.关键词过滤')" clearable style="width: 260px" />
         <el-button @click="onDownloadLogs">{{ t('ui.下载日志') }}</el-button>

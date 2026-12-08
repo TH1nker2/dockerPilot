@@ -26,13 +26,18 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.Closeable;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 public class ContainerService {
@@ -291,6 +296,46 @@ public class ContainerService {
     public SseEmitter streamLogs(String id, Integer tail, boolean timestamps) {
         SseEmitter emitter = new SseEmitter(0L);
         DockerClient client = clientFactory.getClient();
+        AtomicBoolean closed = new AtomicBoolean();
+        ResultCallback.Adapter<Frame> callback = new ResultCallback.Adapter<>() {
+            @Override
+            public void onStart(Closeable stream) {
+                super.onStart(stream);
+                if (closed.get()) {
+                    closeLogCallback(this);
+                }
+            }
+
+            @Override
+            public void onNext(Frame frame) {
+                try {
+                    byte[] payload = frame.getPayload();
+                    emitter.send(SseEmitter.event().data(new String(payload, StandardCharsets.UTF_8)));
+                } catch (IOException | IllegalStateException ex) {
+                    closeLogCallback(this);
+                }
+            }
+
+            @Override
+            public void onComplete() {
+                super.onComplete();
+                emitter.complete();
+            }
+
+            @Override
+            public void onError(Throwable error) {
+                super.onError(error);
+                emitter.completeWithError(error);
+            }
+        };
+        Runnable close = () -> {
+            if (closed.compareAndSet(false, true)) {
+                closeLogCallback(callback);
+            }
+        };
+        emitter.onCompletion(close);
+        emitter.onError(error -> close.run());
+        emitter.onTimeout(close);
         taskExecutor.execute(() -> {
             try {
                 LogContainerCmd cmd = client.logContainerCmd(id)
@@ -303,23 +348,36 @@ public class ContainerService {
                 } else {
                     cmd.withTail(tail);
                 }
-                cmd.exec(new ResultCallback.Adapter<Frame>() {
-                    @Override
-                    public void onNext(Frame frame) {
-                        try {
-                            byte[] payload = frame.getPayload();
-                            emitter.send(SseEmitter.event().data(new String(payload, StandardCharsets.UTF_8)));
-                        } catch (Exception ignored) {
-                            // 客户端断开时静默结束
-                        }
-                    }
-                }).awaitCompletion();
-                emitter.complete();
+                // Flush response headers even when the container has no log output.
+                emitter.send(SseEmitter.event().comment("connected"));
+                cmd.exec(callback);
+                keepLogStreamAlive(emitter, closed, close);
             } catch (Exception ex) {
+                close.run();
                 emitter.completeWithError(ex);
             }
         });
         return emitter;
+    }
+
+    private void keepLogStreamAlive(SseEmitter emitter, AtomicBoolean closed, Runnable close) {
+        CompletableFuture.delayedExecutor(15, TimeUnit.SECONDS).execute(() -> {
+            if (closed.get()) return;
+            try {
+                emitter.send(SseEmitter.event().comment("keepalive"));
+                keepLogStreamAlive(emitter, closed, close);
+            } catch (IOException | IllegalStateException ex) {
+                close.run();
+            }
+        });
+    }
+
+    private static void closeLogCallback(ResultCallback.Adapter<Frame> callback) {
+        try {
+            callback.close();
+        } catch (IOException ignored) {
+            // The Docker log stream may have disconnected already.
+        }
     }
 
     public String downloadLogs(String id, Integer tail) {
