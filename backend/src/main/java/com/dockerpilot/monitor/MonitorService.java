@@ -73,15 +73,15 @@ public class MonitorService {
         }
     }
 
-    public List<HostMetric> hostHistory(int hours) {
-        String since = LocalDateTime.now().minusHours(Math.max(1, Math.min(hours, 168))).toString();
+    public List<HostMetric> hostHistory(int minutes) {
+        String since = LocalDateTime.now().minusMinutes(Math.max(1, Math.min(minutes, 168 * 60))).toString();
         return hostMapper.selectList(new LambdaQueryWrapper<HostMetric>()
                 .ge(HostMetric::getSampledAt, since)
                 .orderByAsc(HostMetric::getSampledAt));
     }
 
-    public List<ContainerMetric> containerHistory(String containerId, int hours) {
-        String since = LocalDateTime.now().minusHours(Math.max(1, Math.min(hours, 168))).toString();
+    public List<ContainerMetric> containerHistory(String containerId, int minutes) {
+        String since = LocalDateTime.now().minusMinutes(Math.max(1, Math.min(minutes, 168 * 60))).toString();
         return containerMapper.selectList(new LambdaQueryWrapper<ContainerMetric>()
                 .eq(ContainerMetric::getContainerId, containerId)
                 .ge(ContainerMetric::getSampledAt, since)

@@ -24,6 +24,7 @@ echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, Canvas
 
 const themeStore = useThemeStore()
 const { t, locale } = useI18n()
+const historyMinutes = 30
 const activeTab = ref<'host' | 'container'>('host')
 const host = ref<HostView | null>(null)
 const hostHistory = ref<HostMetric[]>([])
@@ -106,7 +107,7 @@ function updateChart(tab: 'host' | 'container', configure = false) {
   })
 }
 
-// The history endpoints return the rolling 24-hour window, ordered oldest first.
+// The history endpoints return the rolling window, ordered oldest first.
 function historyChanged(previous: { id: number }[], incoming: { id: number }[]) {
   return previous.length !== incoming.length || incoming.some((sample, index) => sample.id !== previous[index]?.id)
 }
@@ -120,7 +121,7 @@ async function refresh() {
   refreshing = true
   try {
     if (activeTab.value === 'host') {
-      const [view, history] = await Promise.all([getHost(), getHostHistory(24)])
+      const [view, history] = await Promise.all([getHost(), getHostHistory(historyMinutes)])
       if (version !== refreshVersion) return
       host.value = view
       if (historyChanged(hostHistory.value, history) || !hostChart) {
@@ -142,7 +143,7 @@ async function refresh() {
       containerHistory.value = []
       updateChart('container')
     }
-    const history = id ? await getContainerHistory(id, 24) : []
+    const history = id ? await getContainerHistory(id, historyMinutes) : []
     if (version !== refreshVersion) return
     if (historyChanged(containerHistory.value, history) || !containerChart) {
       containerHistory.value = history
@@ -204,7 +205,7 @@ onBeforeUnmount(() => {
           </el-card>
         </div>
         <el-card class="chart-card">
-          <template #header>{{ t('ui.近 24 小时主机资源') }}</template>
+          <template #header>{{ t('ui.近 30 分钟主机资源') }}</template>
           <div ref="hostChartEl" class="chart"></div>
         </el-card>
       </el-tab-pane>
@@ -232,7 +233,7 @@ onBeforeUnmount(() => {
           </el-select>
         </div>
         <el-card class="chart-card">
-          <template #header>{{ t('ui.近 24 小时容器资源') }}</template>
+          <template #header>{{ t('ui.近 30 分钟容器资源') }}</template>
           <div ref="containerChartEl" class="chart"></div>
         </el-card>
       </el-tab-pane>
