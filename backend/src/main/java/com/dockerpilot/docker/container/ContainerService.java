@@ -313,7 +313,6 @@ public class ContainerService {
                     emitter.send(SseEmitter.event().data(new String(payload, StandardCharsets.UTF_8)));
                 } catch (IOException | IllegalStateException ex) {
                     closeLogCallback(this);
-                    emitter.completeWithError(ex);
                 }
             }
 
@@ -369,7 +368,6 @@ public class ContainerService {
                 keepLogStreamAlive(emitter, closed, close);
             } catch (IOException | IllegalStateException ex) {
                 close.run();
-                emitter.completeWithError(ex);
             }
         });
     }
