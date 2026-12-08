@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ElMessage } from 'element-plus'
 import { formatDateTime } from '../utils/dateTime'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -62,8 +63,8 @@ async function loadSystemLog() {
 async function onDownloadSystemLog() {
   try {
     await downloadSystemLog()
-  } catch {
-    // 错误由请求层处理
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : t('error.downloadFailed'))
   }
 }
 

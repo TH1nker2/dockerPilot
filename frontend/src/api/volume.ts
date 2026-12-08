@@ -27,7 +27,7 @@ export function createVolume(name: string, driver: string) {
 }
 
 export function removeVolume(name: string, force = false) {
-  return request.delete(`/volumes/${name}`, { params: { force } })
+  return request.delete(`/volumes/${name}`, { params: { force }, silent: !force })
 }
 
 export function volumeContainers(name: string): Promise<ContainerRef[]> {

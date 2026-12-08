@@ -1,5 +1,5 @@
 import request from './request'
-import i18n from '../i18n'
+import { fetchResource } from './errorMessages'
 
 export interface SystemInfo {
   version: string
@@ -44,12 +44,9 @@ export const getRegistryMirrors = () =>
 
 export async function downloadBackup(name: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''
-  const resp = await fetch(`/api/v1/system/backups/${encodeURIComponent(name)}/download`, {
+  const resp = await fetchResource(`/api/v1/system/backups/${encodeURIComponent(name)}/download`, {
     headers: { Authorization: `Bearer ${token}` }
-  })
-  if (!resp.ok) {
-    throw new Error(i18n.global.t('error.downloadFailed'))
-  }
+  }, 'settings.downloadFailed')
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')

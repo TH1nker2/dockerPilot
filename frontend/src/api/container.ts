@@ -1,4 +1,5 @@
 import request from './request'
+import { fetchResource } from './errorMessages'
 import i18n from '../i18n'
 
 export interface ContainerItem {
@@ -101,12 +102,9 @@ export function renameContainer(id: string, name: string) {
 
 export async function downloadContainerLogs(id: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''
-  const resp = await fetch(`/api/v1/containers/${id}/logs/download?tail=2000`, {
+  const resp = await fetchResource(`/api/v1/containers/${id}/logs/download?tail=2000`, {
     headers: { Authorization: `Bearer ${token}` }
-  })
-  if (!resp.ok) {
-    throw new Error(i18n.global.t('error.downloadFailed'))
-  }
+  }, 'container.logsFailed')
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -123,14 +121,14 @@ export async function streamContainerLogs(
   onMessage: (text: string) => void
 ): Promise<void> {
   const token = localStorage.getItem('dockerpilot_token') || ''
-  const resp = await fetch(`/api/v1/containers/${id}/logs?tail=300&timestamps=true`, {
+  const resp = await fetchResource(`/api/v1/containers/${id}/logs?tail=300&timestamps=true`, {
     signal,
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'text/event-stream'
     }
-  })
-  if (!resp.ok || !resp.body) {
+  }, 'error.logRequestFailed')
+  if (!resp.body) {
     throw new Error(i18n.global.t('error.logRequestFailed'))
   }
   const reader = resp.body.getReader()

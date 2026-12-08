@@ -1,3 +1,4 @@
+import { responseMessage } from './errorMessages'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import i18n from '../i18n'
@@ -17,14 +18,6 @@ const request = axios.create({
   timeout: 30000
 })
 
-function localizedMessage(code: number | undefined, fallback: string) {
-  if (code === undefined) {
-    return fallback
-  }
-  const key = `error.${code}`
-  return i18n.global.te(key) ? i18n.global.t(key) : fallback
-}
-
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('dockerpilot_token')
   if (token) {
@@ -42,10 +35,11 @@ request.interceptors.response.use(
     if (body && body.code === 401) {
       localStorage.removeItem('dockerpilot_token')
       localStorage.removeItem('dockerpilot_username')
+      sessionStorage.setItem('dockerpilot_login_expired', '1')
       window.location.href = '/login'
       return Promise.reject(new ApiError(i18n.global.t('error.401'), 401))
     }
-    const message = localizedMessage(body?.code, i18n.global.t('error.generic'))
+    const message = responseMessage(body?.code, body?.message)
     if (!(response.config as any).silent) {
       ElMessage.error(message)
     }
@@ -55,16 +49,16 @@ request.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('dockerpilot_token')
       localStorage.removeItem('dockerpilot_username')
+      sessionStorage.setItem('dockerpilot_login_expired', '1')
       window.location.href = '/login'
     }
-    const message = localizedMessage(
-      error.response?.status,
-      i18n.global.t('error.network')
-    )
+    const code = error.response?.data?.code ?? error.response?.status
+    const fallback = error.response ? 'error.generic' : error.code === 'ECONNABORTED' ? 'error.timeout' : 'error.network'
+    const message = responseMessage(code, error.response?.data?.message, fallback)
     if (error.response?.status !== 401 && !(error.config as any)?.silent) {
       ElMessage.error(message)
     }
-    return Promise.reject(new ApiError(message, error.response?.status))
+    return Promise.reject(new ApiError(message, code))
   }
 )
 

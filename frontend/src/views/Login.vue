@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +11,13 @@ const auth = useAuthStore()
 const { t } = useI18n()
 const form = ref({ username: '', password: '' })
 const loading = ref(false)
+
+onMounted(() => {
+  if (sessionStorage.getItem('dockerpilot_login_expired')) {
+    sessionStorage.removeItem('dockerpilot_login_expired')
+    ElMessage.warning(t('error.401'))
+  }
+})
 
 async function onSubmit() {
   if (!form.value.username || !form.value.password) {

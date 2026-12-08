@@ -1,5 +1,5 @@
 import request from './request'
-import i18n from '../i18n'
+import { fetchResource } from './errorMessages'
 import type { PageResult } from './container'
 import type { SysTask } from './task'
 
@@ -87,12 +87,9 @@ export function buildImage(file: File, tag: string, dockerfile?: string): Promis
 
 export async function downloadExport(taskId: number, filename?: string) {
   const token = localStorage.getItem('dockerpilot_token') || ''
-  const resp = await fetch(`/api/v1/images/export/${taskId}/download`, {
+  const resp = await fetchResource(`/api/v1/images/export/${taskId}/download`, {
     headers: { Authorization: `Bearer ${token}` }
-  })
-  if (!resp.ok) {
-    throw new Error(i18n.global.t('error.downloadFailed'))
-  }
+  }, 'image.downloadFailed')
   const blob = await resp.blob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
